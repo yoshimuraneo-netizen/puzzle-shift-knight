@@ -2013,6 +2013,10 @@ class ActionGame {
   }
 
   loadStage(idx, showTitle = false) {
+    // 次のステージへ進むときは、前ステージ終了時のHPと能力時間を引き継ぐ
+    // (リトライ=同じステージ、最初から=showTitle のときはリセットする)
+    const prevPlayer = this.player;
+    const carryOver = !showTitle && !!prevPlayer && idx !== this.stageIndex;
     this.stageIndex = idx;
     this.stageCleared = false;
     this.gameOver = false;
@@ -2114,10 +2118,10 @@ class ActionGame {
       onGround: false,
       jumpsLeft: 0,
       airSkyGrace: false,
-      hp: 5, maxHp: 5,
+      hp: carryOver ? prevPlayer.hp : 5, maxHp: 5,
       invuln: 0,
       form: 0,
-      timers: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      timers: carryOver ? { ...prevPlayer.timers } : { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
       awaken: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
       actionCd: 0,
       dashTimer: 0,
@@ -3322,6 +3326,8 @@ class ActionGame {
     sfx.play('win');
     const isLast = this.stageIndex === STAGES.length - 1;
     if (isLast) this.lastTotalScore = this.score;
+    // クリア報酬の表示文(ランク計算は報酬の回復より先に行うので、HPランクは回復前のHPで決まる)
+    const rewardLine = `🎁 クリア報酬：<b style="color:#4ade80">HP全回復</b> ＋ 全形態の能力時間<b style="color:#fde047">+5秒</b>`;
     let finalDesc = '';
     if (isLast) {
       const r = this.calcFinalRank();
@@ -3335,12 +3341,24 @@ class ActionGame {
         stageLines + '<br>' +
         `最終トータルスコア: <b style="color:#fde047;font-size:1.15rem">${this.score} pts</b><br>` +
         `TIME ${r.timeStr}(${r.timeRank}) ／ HP ${r.hp}/5(${r.hpRank})<br>最大連鎖 ${r.maxChain}(${r.chainRank}) ／ パズル手数 ${r.moves}(${r.moveRank})<br>` +
-        `ランク: <b style="color:#fde047;font-size:1.4rem">${r.rank}</b>　${bestLine}`;
+        `ランク: <b style="color:#fde047;font-size:1.4rem">${r.rank}</b>　${bestLine}<br>` +
+        rewardLine;
     }
+    // ステージクリア報酬: HP全回復 + 全形態の能力時間+5秒(上限30秒)
+    // 次のステージへ引き継がれる(ランク計算のあとで渡す)
+    const p = this.player;
+    if (p) {
+      p.hp = p.maxHp;
+      for (let fid = 1; fid <= 5; fid++) {
+        p.timers[fid] = Math.min(MAX_FORM_FRAMES, p.timers[fid] + 5 * 60);
+      }
+    }
+    this.renderFormBar();
+    this.updateHUD(true);
     document.getElementById('overlayTitle').textContent = isLast ? '🎉 ALL STAGES CLEAR!' : '✨ STAGE CLEAR!';
     document.getElementById('overlayDesc').innerHTML = isLast
       ? finalDesc
-      : `${STAGES[this.stageIndex].name} をクリアしました！<br>現在のスコア: <b style="color:#fde047">${this.score} pts</b>`;
+      : `${STAGES[this.stageIndex].name} をクリアしました！<br>現在のスコア: <b style="color:#fde047">${this.score} pts</b><br>${rewardLine}`;
     document.getElementById('overlayBtn').textContent = isLast ? '▶ STAGE 1から遊ぶ' : '▶ 次のステージへ';
     document.getElementById('overlayBtnTitle').style.display = isLast ? '' : 'none';
     document.getElementById('overlayBanner').classList.remove('hidden');
