@@ -694,6 +694,7 @@
         <div class="hearts" id="hudHearts">♥♥♥♥♥</div>
         <div class="stat-pill">SCORE <b id="hudScore">0</b></div>
         <div class="stat-pill" id="hudStageName">STAGE 1</div>
+        <div class="stat-pill" id="hudExp">Lv 1　EXP 0/100</div>
       </div>
       <div class="hud-group">
         <div class="form-badge" id="hudStyleBadge">⚔️ 剣士スタイル</div>
@@ -1442,6 +1443,8 @@ class MatchPuzzleManager {
         const cInfo = COLORS[col];
         game.extendColorTime(cInfo.formId, addSec);
         msgs.push(`${cInfo.icon}${cInfo.name} +${addSec}秒`);
+        // マッチで経験値を得る(3消し+2・4消し+5・5消し+10)
+        game.gainExp(cnt >= 5 ? 10 : cnt >= 4 ? 5 : 2);
         // 4つ以上同時消し: 数秒間の覚醒状態を付与(4消し10秒・5消し15秒)
         if (cnt >= 4) {
           game.awakenColor(cInfo.formId, cnt >= 5 ? 900 : 600);
@@ -1863,6 +1866,10 @@ class ActionGame {
     this.stageScores = Array(STAGES.length).fill(0);
     this.stageStartScore = 0;
     this.lastTotalScore = null;
+    // 成長システム: 経験値とレベル(ブラウザに保存され、遊ぶほど強くなる)
+    this.level = 1;
+    this.exp = 0;
+    this.loadProgress();
     this.playFrames = 0;
     this.boss = null;
     this.enemyShots = [];
@@ -2118,7 +2125,7 @@ class ActionGame {
       onGround: false,
       jumpsLeft: 0,
       airSkyGrace: false,
-      hp: carryOver ? prevPlayer.hp : 5, maxHp: 5,
+      hp: carryOver ? Math.min(prevPlayer.hp, this.getMaxHp()) : this.getMaxHp(), maxHp: this.getMaxHp(),
       invuln: 0,
       form: 0,
       timers: carryOver ? { ...prevPlayer.timers } : { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
@@ -2149,6 +2156,7 @@ class ActionGame {
         (best
           ? `<br>🏆 ハイスコア: <b style="color:#fde047">${best.score} pts</b> (ランク ${best.rank})`
           : '') +
+        `<br>⭐ レベル: <b style="color:#fde047">Lv ${this.level}</b> (EXP ${this.exp}/${this.expToNext()})　最大HP: <b style="color:#f472b6">${this.getMaxHp()}</b>` +
         (this.lastTotalScore !== null
           ? `<br>前回の最終トータルスコア: <b style="color:#fde047">${this.lastTotalScore} pts</b>`
           : '');
@@ -2304,6 +2312,7 @@ class ActionGame {
     if (force) {
       document.getElementById('hudHearts').textContent = '♥'.repeat(Math.max(0, p.hp)) + '♡'.repeat(Math.max(0, p.maxHp - p.hp));
       document.getElementById('hudScore').textContent = this.score;
+      document.getElementById('hudExp').textContent = `Lv ${this.level}　EXP ${this.exp}/${this.expToNext()}`;
       const pm = PUZZLE_MODES[this.puzzleStyle];
       document.getElementById('hudStyleBadge').textContent = `${pm.icon} ${pm.styleName}`;
     }
@@ -2422,6 +2431,8 @@ class ActionGame {
       en.dead = true;
       const gain = en.type === 'boss' ? 1000 : en.type === 'guardian' ? 300 : 100;
       this.score += gain;
+      // 撃破で経験値を得る(通常+10・ガーディアン+30・ボス+100)
+      this.gainExp(en.type === 'boss' ? 100 : en.type === 'guardian' ? 30 : 10);
       sfx.play('break');
       this.spawnBurst(ex, ey, color, en.type === 'boss' ? 30 : en.type === 'guardian' ? 24 : 14);
       this.hitStop = 3;
@@ -3024,6 +3035,7 @@ class ActionGame {
       if (!cn.taken && Math.hypot(p.x + p.w / 2 - cn.x, p.y + p.h / 2 - cn.y) < 22) {
         cn.taken = true;
         this.score += 30;
+        this.gainExp(1);
         sfx.play('coin');
         this.spawnBurst(cn.x, cn.y, '#fde047', 6);
         this.updateHUD(true);
@@ -3035,6 +3047,7 @@ class ActionGame {
       if (!gm.taken && Math.hypot(p.x + p.w / 2 - gm.x, p.y + p.h / 2 - gm.y) < 24) {
         gm.taken = true;
         this.score += 200;
+        this.gainExp(10);
         sfx.play('gem');
         this.spawnBurst(gm.x, gm.y, '#38bdf8', 18);
         this.addFloatingText(gm.x - 20, gm.y - 10, '💎 SECRET +200!', '#7dd3fc');
@@ -3310,6 +3323,53 @@ class ActionGame {
     } catch (e) { return { prev: null, isRecord: false }; }
   }
 
+  // --- 成長システム(経験値とレベル): 遊ぶほど強くなり、また遊びたくなる循環 ---
+  loadProgress() {
+    try {
+      const raw = localStorage.getItem('psk_progress_v1');
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (typeof d.level === 'number' && d.level >= 1) this.level = d.level;
+        if (typeof d.exp === 'number' && d.exp >= 0) this.exp = d.exp;
+      }
+    } catch (e) { /* 保存が読めなければLv1から */ }
+  }
+
+  saveProgress() {
+    try {
+      localStorage.setItem('psk_progress_v1', JSON.stringify({ level: this.level, exp: this.exp }));
+    } catch (e) { /* 保存できなくても遊べる */ }
+  }
+
+  // 次のレベルまでに必要な経験値(Lv1→2は100、Lv2→3は200…)
+  expToNext() { return 100 * this.level; }
+
+  // レベルによる最大HP(Lv1:5、Lv2:6、Lv3:7、Lv4以上:8)
+  getMaxHp() { return Math.min(8, 4 + this.level); }
+
+  gainExp(amount) {
+    if (!amount || amount <= 0) return;
+    this.exp += amount;
+    let leveled = false;
+    while (this.exp >= this.expToNext()) {
+      this.exp -= this.expToNext();
+      this.level++;
+      leveled = true;
+      // レベルアップ報酬: 最大HP+1(上限8)とHP+1回復
+      const p = this.player;
+      if (p) {
+        if (p.maxHp < 8) p.maxHp++;
+        p.hp = Math.min(p.maxHp, p.hp + 1);
+      }
+      const px = p ? p.x + p.w / 2 : 320, py = p ? p.y - 20 : 200;
+      this.addFloatingText(px - 40, py, `🎉 LEVEL UP! Lv ${this.level}`, '#fde047');
+      sfx.play('win');
+    }
+    if (leveled) this.screenFlash('#fde047', 8);
+    this.updateHUD(true);
+    this.saveProgress();
+  }
+
   winStage() {
     this.running = false;
     this.stageCleared = true;
@@ -3327,7 +3387,7 @@ class ActionGame {
     const isLast = this.stageIndex === STAGES.length - 1;
     if (isLast) this.lastTotalScore = this.score;
     // クリア報酬の表示文(ランク計算は報酬の回復より先に行うので、HPランクは回復前のHPで決まる)
-    const rewardLine = `🎁 クリア報酬：<b style="color:#4ade80">HP全回復</b> ＋ 全形態の能力時間<b style="color:#fde047">+5秒</b>`;
+    const rewardLine = `🎁 クリア報酬：<b style="color:#4ade80">HP全回復</b> ＋ 全形態の能力時間<b style="color:#fde047">+5秒</b> ＋ EXP<b style="color:#7dd3fc">+50</b>`;
     let finalDesc = '';
     if (isLast) {
       const r = this.calcFinalRank();
@@ -3344,7 +3404,7 @@ class ActionGame {
         `ランク: <b style="color:#fde047;font-size:1.4rem">${r.rank}</b>　${bestLine}<br>` +
         rewardLine;
     }
-    // ステージクリア報酬: HP全回復 + 全形態の能力時間+5秒(上限30秒)
+    // ステージクリア報酬: HP全回復 + 全形態の能力時間+5秒(上限30秒) + EXP+50
     // 次のステージへ引き継がれる(ランク計算のあとで渡す)
     const p = this.player;
     if (p) {
@@ -3353,6 +3413,7 @@ class ActionGame {
         p.timers[fid] = Math.min(MAX_FORM_FRAMES, p.timers[fid] + 5 * 60);
       }
     }
+    this.gainExp(50);
     this.renderFormBar();
     this.updateHUD(true);
     document.getElementById('overlayTitle').textContent = isLast ? '🎉 ALL STAGES CLEAR!' : '✨ STAGE CLEAR!';
