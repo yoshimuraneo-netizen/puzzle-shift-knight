@@ -2479,11 +2479,14 @@ class ActionGame {
             this.spawnBurst(gate.col * this.TILE + 16, r * this.TILE + 16, '#fb923c', 10);
           }
         }
-        this.shake = 7;
-        this.score += 150;
-        this.updateHUD(true);
-        sfx.play('break');
-        this.addFloatingText(gate.col * this.TILE - 35, 160, '⚔️ 敵全滅！封印解除！', '#fb923c');
+        // 敵がいたゾーンだけ報酬を出す(敵のいないゾーンは最初から開いている扱いで、スコアは増やさない)
+        if (gate.enemies.length > 0) {
+          this.shake = 7;
+          this.score += 150;
+          this.updateHUD(true);
+          sfx.play('break');
+          this.addFloatingText(gate.col * this.TILE - 35, 160, '⚔️ 敵全滅！封印解除！', '#fb923c');
+        }
       }
     });
   }
