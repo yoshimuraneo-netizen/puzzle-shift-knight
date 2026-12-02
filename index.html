@@ -1866,10 +1866,9 @@ class ActionGame {
     this.stageScores = Array(STAGES.length).fill(0);
     this.stageStartScore = 0;
     this.lastTotalScore = null;
-    // 成長システム: 経験値とレベル(ブラウザに保存され、遊ぶほど強くなる)
+    // 成長システム: 経験値とレベル(1回のプレイの中で成長する。ゲーム開始時は常にLv1・EXP0から)
     this.level = 1;
     this.exp = 0;
-    this.loadProgress();
     this.playFrames = 0;
     this.boss = null;
     this.enemyShots = [];
@@ -3336,23 +3335,6 @@ class ActionGame {
   totalScore() { return this.stageScores.reduce((a, b) => a + b, 0); }
 
   // --- 成長システム(経験値とレベル): 遊ぶほど強くなり、また遊びたくなる循環 ---
-  loadProgress() {
-    try {
-      const raw = localStorage.getItem('psk_progress_v1');
-      if (raw) {
-        const d = JSON.parse(raw);
-        if (typeof d.level === 'number' && d.level >= 1) this.level = d.level;
-        if (typeof d.exp === 'number' && d.exp >= 0) this.exp = d.exp;
-      }
-    } catch (e) { /* 保存が読めなければLv1から */ }
-  }
-
-  saveProgress() {
-    try {
-      localStorage.setItem('psk_progress_v1', JSON.stringify({ level: this.level, exp: this.exp }));
-    } catch (e) { /* 保存できなくても遊べる */ }
-  }
-
   // 次のレベルまでに必要な経験値(Lv1→2は100、Lv2→3は200…)
   expToNext() { return 100 * this.level; }
 
@@ -3379,7 +3361,6 @@ class ActionGame {
     }
     if (leveled) this.screenFlash('#fde047', 8);
     this.updateHUD(true);
-    this.saveProgress();
   }
 
   winStage() {
