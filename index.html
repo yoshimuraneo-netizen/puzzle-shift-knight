@@ -1809,7 +1809,7 @@ const STAGES = [
       '#     #        M   F        G         R         #  ##########                P  M  #       #',
       '#     #     K  M            G         R         #          C  Y       W      P  M  #       #',
       '#  @  #   #####M   E   =    G         R    E    #          #  Y   o  ###  E  P  M  #       #',
-      '###############M############G#########R##########SSSSSS#######Y##############P##M###########',
+      '###############M############G#########R##########SSSSSS#######Y#################M###########',
       '############################################################################################'
     ]
   },
@@ -1828,7 +1828,7 @@ const STAGES = [
       '#    ===     R           P  #     K      M     G   #                 #  R                M   ### #',
       '#            R     E     P  #   #####  F M     G   #          C  Y   #  R           W    M       #',
       '#  @         R    ###    P  #          H M     G   #          #  Y   #  R       o  ### E M   o   #',
-      '#############R###########P###############M#####G####SSSSSS#######Y###R##R################M########',
+      '#############R###########################M#####G####SSSSSS#######Y###R##R################M########',
       '##################################################################################################',
     ]},
   {
@@ -1846,7 +1846,7 @@ const STAGES = [
       '            P ====    M      F  R         G           Y  =====  P      F  M         R           ',
       '            P         M  F      R  o      G           Y         P  F      M     o   R   o  +  o ',
       '   @  o oE  P   K  E  M         R H E T   G  C E      Y   W  K  P    E    M   W  K  R    Q  X   ',
-      '############P#########M#########R#########G#####SSSSSSY#########P#########M##SSSSSS#R###########',
+      '######################M#########R#########G#####SSSSSSY###################M##SSSSSS#R###########',
       '################################################################################################',
     ]}
 ];
@@ -2473,7 +2473,8 @@ class ActionGame {
       if (alive === 0) {
         gate.opened = true;
         for (let r = 0; r < this.rows; r++) {
-          if (this.grid[r][gate.col] === 'M') {
+          // 11行目は床なので残す(開いてしまうと床に穴が開いて落ちる)
+          if (r !== 11 && this.grid[r][gate.col] === 'M') {
             this.grid[r][gate.col] = '.';
             this.spawnBurst(gate.col * this.TILE + 16, r * this.TILE + 16, '#fb923c', 10);
           }
@@ -2609,16 +2610,21 @@ class ActionGame {
       }
     }
     if (bestC !== -1) {
+      // 11行目は床なので残す(開いてしまうと床に穴が開いて落ちる)
       let rr = bestR;
       while (rr >= 0 && this.grid[rr][bestC] === charType) {
-        this.grid[rr][bestC] = '.';
-        this.spawnBurst(bestC * this.TILE + 16, rr * this.TILE + 16, color, 10);
+        if (rr !== 11) {
+          this.grid[rr][bestC] = '.';
+          this.spawnBurst(bestC * this.TILE + 16, rr * this.TILE + 16, color, 10);
+        }
         rr--;
       }
       rr = bestR + 1;
       while (rr < this.rows && this.grid[rr][bestC] === charType) {
-        this.grid[rr][bestC] = '.';
-        this.spawnBurst(bestC * this.TILE + 16, rr * this.TILE + 16, color, 10);
+        if (rr !== 11) {
+          this.grid[rr][bestC] = '.';
+          this.spawnBurst(bestC * this.TILE + 16, rr * this.TILE + 16, color, 10);
+        }
         rr++;
       }
       this.shake = 6;
@@ -2879,16 +2885,21 @@ class ActionGame {
         for (let c = left; c <= right; c++) {
           if (r >= 0 && r < this.rows && c >= 0 && c < this.cols && this.grid[r][c] === 'R') {
             // Destroy only the contiguous vertical segment of 'R'
+            // (11行目は床なので残す。壊してしまうと床に穴が開いて落ちる)
             let rr = r;
             while (rr >= 0 && this.grid[rr][c] === 'R') {
-              this.grid[rr][c] = '.';
-              this.spawnBurst(c * this.TILE + 16, rr * this.TILE + 16, '#ff4d5a', 10);
+              if (rr !== 11) {
+                this.grid[rr][c] = '.';
+                this.spawnBurst(c * this.TILE + 16, rr * this.TILE + 16, '#ff4d5a', 10);
+              }
               rr--;
             }
             rr = r + 1;
             while (rr < this.rows && this.grid[rr][c] === 'R') {
-              this.grid[rr][c] = '.';
-              this.spawnBurst(c * this.TILE + 16, rr * this.TILE + 16, '#ff4d5a', 10);
+              if (rr !== 11) {
+                this.grid[rr][c] = '.';
+                this.spawnBurst(c * this.TILE + 16, rr * this.TILE + 16, '#ff4d5a', 10);
+              }
               rr++;
             }
             this.shake = 7;
