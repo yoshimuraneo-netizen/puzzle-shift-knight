@@ -80,19 +80,16 @@
   .main-grid {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(0, 1.42fr) minmax(350px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 12px;
-    max-width: 1380px;
+    max-width: 1100px;
     width: 100%;
     margin: 0 auto;
     align-items: start;
   }
-  @media (max-width: 980px) {
-    .main-grid { grid-template-columns: 1fr; }
-  }
 
-  /* Left: Action Game */
+  /* Action Game (centered; grimoire appears as an overlay) */
   .action-card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -179,6 +176,51 @@
     z-index: 5;
   }
   .overlay-banner.hidden { display: none; }
+
+  /* Grimoire overlay: summoned over the action screen with E/Tab.
+     The backdrop and panel are translucent so the real-time action
+     remains visible behind the book. */
+  .grimoire-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    place-items: center;
+    padding: 12px;
+    background: rgba(5, 8, 15, 0.28);
+    backdrop-filter: blur(1px);
+  }
+  .grimoire-overlay.hidden { display: none; }
+  .grimoire-panel {
+    width: min(430px, 94%);
+    max-height: 96%;
+    overflow: auto;
+    padding: 10px 12px 12px;
+    border: 1px solid rgba(125, 211, 252, 0.58);
+    border-radius: 16px;
+    background: rgba(11, 15, 24, 0.74);
+    box-shadow: 0 18px 48px rgba(0,0,0,0.52), inset 0 0 28px rgba(56,189,248,0.08);
+  }
+  .grimoire-panel .puzzle-info { background: rgba(15, 19, 29, 0.58); }
+  .grimoire-panel .board-stage {
+    min-height: 0;
+    padding: 4px 0 0;
+    background: transparent;
+    border: 0;
+    overflow: visible;
+  }
+  .grimoire-panel .match-toast { top: 2px; }
+  .grimoire-panel .match-toast.show { top: 8px; }
+  .grimoire-footer {
+    margin-top: 8px;
+    text-align: center;
+    font-size: 0.72rem;
+    line-height: 1.45;
+    color: #cbd5e1;
+  }
+  .touch-btn.grimoire-toggle { border-color: #fde047; color: #fef9c3; }
+  .touch-btn.grimoire-toggle.active { background: #713f12; border-color: #fde047; color: #fff; }
+  .touch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
   .overlay-banner h2 { margin: 0; font-size: 1.6rem; }
   .overlay-banner p { margin: 0; color: #cbd5e1; max-width: 490px; font-size: 0.87rem; line-height: 1.55; }
 
@@ -213,19 +255,6 @@
   }
   .btn-secondary:hover { background: #29354d; border-color: #4f648d; }
 
-  .btn-gather {
-    width: 100%;
-    padding: 9px 14px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: #1a2335;
-    color: var(--text);
-    font-weight: 800;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: all 0.15s;
-  }
-  .btn-gather:disabled { opacity: 0.4; cursor: not-allowed; }
 
   /* 5 Color Action Slots */
   .form-bar {
@@ -326,46 +355,7 @@
     cursor: pointer; touch-action: none;
   }
 
-  /* Right: 5 Puzzle Modes + Match-3 Board */
-  .puzzle-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.35);
-  }
-  .puzzle-tabs {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 5px;
-  }
-  .p-tab {
-    background: #0f131d;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 7px 3px;
-    color: var(--muted);
-    cursor: pointer;
-    text-align: center;
-    font-size: 0.69rem;
-    font-weight: 700;
-    transition: all 0.14s;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-  }
-  .p-tab:hover { background: #1a2132; color: var(--text); }
-  .p-tab.active {
-    background: #1d273c;
-    color: #fff;
-    border-color: #38bdf8;
-    box-shadow: inset 0 -3px 0 #38bdf8;
-  }
-
+  /* Grimoire panel contents (inside the action-screen overlay) */
   .puzzle-info {
     background: #0f131d;
     border: 1px solid #242e42;
@@ -379,35 +369,7 @@
   .puzzle-info h3 { margin: 0 0 2px; font-size: 0.9rem; color: #7dd3fc; }
   .puzzle-info p { margin: 0; font-size: 0.73rem; color: var(--muted); line-height: 1.35; }
 
-  .style-buff-bar {
-    background: #121a29;
-    border-left: 3px solid #38bdf8;
-    border-radius: 6px;
-    padding: 6px 9px;
-    font-size: 0.74rem;
-    color: #cbd5e1;
-  }
-
-  /* Mode 5 guide box (shown only for カラーチェンジ) */
-  .puzzle-guide {
-    background: #171226;
-    border-left: 3px solid #c084fc;
-    border-radius: 6px;
-    padding: 8px 10px;
-    font-size: 0.74rem;
-    color: #ddd6fe;
-    line-height: 1.55;
-  }
-  .puzzle-guide.hidden { display: none; }
-  .puzzle-guide .guide-title { font-weight: 800; color: #c084fc; margin-bottom: 4px; }
-  .puzzle-guide .guide-cross {
-    text-align: center;
-    font-size: 1rem;
-    line-height: 1.3;
-    margin: 2px 0 4px;
-  }
-
-  /* Match-3 Board Stage */
+  /* Grimoire board stage */
   .board-stage {
     position: relative;
     background: #0b0f18;
@@ -421,25 +383,6 @@
     min-height: 318px;
     overflow: hidden;
   }
-  .puzzle-lock-overlay {
-    position: absolute;
-    inset: 0;
-    background: rgba(8, 11, 18, 0.86);
-    backdrop-filter: blur(5px);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    gap: 8px;
-    z-index: 15;
-    padding: 20px;
-  }
-  .puzzle-lock-overlay.hidden { display: none; }
-  .puzzle-lock-overlay .lock-icon { font-size: 2.2rem; }
-  .puzzle-lock-overlay .lock-title { font-weight: 800; font-size: 1rem; color: #e2e8f0; }
-  .puzzle-lock-overlay .lock-sub { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
-
   .match-toast {
     position: absolute;
     top: -32px;
@@ -647,7 +590,7 @@
     .form-slot { cursor: default; }
     /* ---- 魔導書(図形描きで憑依) ---- */
     .grimoire-wrap { text-align: center; }
-    .grimoire-canvas { width: min(320px, 100%); height: auto; background: radial-gradient(circle at 50% 45%, #1e293b, #0b0f18 72%); border: 1px solid #334155; border-radius: 12px; touch-action: none; cursor: crosshair; }
+    .grimoire-canvas { width: min(330px, 100%, 56vh); height: auto; background: radial-gradient(circle at 50% 45%, rgba(30,41,59,.68), rgba(11,15,24,.78) 72%); border: 1px solid rgba(100,116,139,.85); border-radius: 12px; touch-action: none; cursor: crosshair; }
     .grimoire-canvas.glow { animation: grimoireGlow .7s ease-in-out infinite alternate; border-color: #fde047; }
     @keyframes grimoireGlow { from { box-shadow: 0 0 6px rgba(253,224,71,.35); } to { box-shadow: 0 0 26px rgba(253,224,71,.95); } }
     .grimoire-canvas.shake { animation: grimoireShake .25s ease; }
@@ -662,7 +605,7 @@
 <header>
   <div class="brand">
     <span>⚡ PUZZLE SHIFT KNIGHT</span>
-    <span class="badge">ステージごとに精霊解放 × 魔導書に図形を描いて憑依</span>
+    <span class="badge">ステージごとに精霊解放 × Eキーで魔導書を出現</span>
   </div>
   <div class="header-controls">
     <button class="btn-sm active" id="btnStage1" disabled title="ステージ選択はできません" onclick="game.selectStage(0); this.blur()">STAGE 1</button>
@@ -675,7 +618,7 @@
 </header>
 
 <div class="main-grid">
-  <!-- LEFT: ACTION GAME -->
+  <!-- ACTION GAME -->
   <section class="action-card">
     <div class="hud-bar">
       <div class="hud-group">
@@ -698,6 +641,28 @@
 
     <div class="canvas-wrap">
       <canvas id="gameCanvas" width="640" height="416"></canvas>
+
+      <!-- GRIMOIRE OVERLAY (summoned over the action screen) -->
+      <div class="grimoire-overlay hidden" id="grimoireOverlay" aria-hidden="true">
+        <div class="grimoire-panel" role="dialog" aria-label="魔導書">
+          <div class="puzzle-info">
+            <div>
+              <h3 id="puzzleTitle">📖 魔導書</h3>
+              <p id="puzzleDesc">図形を一筆で描いて精霊に憑依！契約15秒・描き直しで延長＋オーバードライブ。最大2柱（Z＝1柱目／X＝2柱目・合体技）。お邪魔点はクリックで破棄。</p>
+            </div>
+            <button class="btn-sm" id="btnCloseGrimoire" title="魔導書を閉じる">✕ 閉じる</button>
+          </div>
+          <div class="board-stage">
+            <div class="match-toast" id="matchToast"></div>
+            <div id="puzzleBoard"></div>
+          </div>
+          <div class="grimoire-footer">
+            <kbd>E</kbd>/<kbd>Tab</kbd>でも開閉・図形が成立すると自動で閉じる<br>
+            開いている間も移動・ジャンプ・Z/Xは操作できる
+          </div>
+        </div>
+      </div>
+
       <div class="overlay-banner" id="overlayBanner">
         <h2 id="overlayTitle">PUZZLE SHIFT KNIGHT</h2>
         <p id="overlayDesc"></p>
@@ -714,8 +679,7 @@
         移動: <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> |
         ジャンプ: <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> |
         アクション: <kbd>Z</kbd>(1柱目) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
-        憑依: 魔導書に図形を描く(契約15秒・最大2柱) |
-        精霊を集める: <kbd>E</kbd>/<kbd>Tab</kbd> |
+        憑依: <kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させて図形を描く(契約15秒・最大2柱) |
         崖際ジャンプ＆先行入力 0.1秒対応
       </div>
       <div class="touch-controls">
@@ -724,30 +688,9 @@
         <button class="touch-btn" data-key="jump">JUMP</button>
         <button class="touch-btn" data-key="action" style="border-color:#38bdf8;">ACT</button>
         <button class="touch-btn" data-key="action2" style="border-color:#c084fc;">ACT2</button>
+        <button class="touch-btn grimoire-toggle" id="btnGrimoireToggle" data-key="grimoire" aria-pressed="false" title="魔導書を開閉">📖 魔導書</button>
       </div>
     </div>
-  </section>
-
-  <!-- RIGHT: GRIMOIRE -->
-  <section class="puzzle-card">
-    <div class="puzzle-info">
-      <div>
-        <h3 id="puzzleTitle">📖 魔導書</h3>
-        <p id="puzzleDesc">図形を一筆で描いて精霊に憑依！契約15秒・描き直しで延長＋オーバードライブ。最大2柱（Z＝1柱目／X＝2柱目・合体技）。お邪魔点はクリックで破棄。</p>
-      </div>
-    </div>
-
-    <div class="board-stage">
-      <div class="puzzle-lock-overlay" id="puzzleLockOverlay">
-        <div class="lock-icon">🔒</div>
-        <div class="lock-title">魔導書待機中</div>
-        <div class="lock-sub">左側の「<b>▶ START</b>」を押すと魔導書が開きます</div>
-      </div>
-      <div class="match-toast" id="matchToast"></div>
-      <div id="puzzleBoard"></div>
-    </div>
-
-    <button class="btn-gather" id="btnGatherSpirits" disabled onclick="game.gatherSpirits(); this.blur()">📖 精霊を集める（E/Tab）</button>
 
     <div class="legend-box" id="legendBox">
       <div>❓ <b>？？？</b>：まだ出会っていない色があるよ。ステージを進むと新しい精霊が解放されるよ</div>
@@ -957,6 +900,8 @@ class GrimoireManager {
     this.guideForm = 0;             // ボスのバリア色ガイド(formId・0=なし)
     this.glowFrames = 0;            // 魔導書が光って描画を促す残りフレーム
     this.glowReason = '';
+    this.grimoireOpen = false;      // アクション画面上に魔導書が出現しているか
+    this.autoCloseFrames = 0;       // 精霊解放時の短い演出表示を自動で閉じるまでの残りフレーム
     this.grimoireCanvas = null;
     this.lastTraceResult = null;
     this.grimoirePoints = GRIMOIRE_POINTS;
@@ -969,11 +914,67 @@ class GrimoireManager {
   // ---- 基本 ----
   setActive(flag) {
     this.active = flag;
-    const overlay = document.getElementById('puzzleLockOverlay');
-    if (overlay) overlay.classList.toggle('hidden', flag);
-    const btn = document.getElementById('btnGatherSpirits');
-    if (btn) btn.disabled = !flag;
+    if (!flag) this.closeGrimoire();
+    else this.syncGrimoireOverlay();
   }
+
+  // オーバーレイとタッチ用開閉ボタンの表示を現在の開閉状態に合わせる
+  syncGrimoireOverlay() {
+    const overlay = document.getElementById('grimoireOverlay');
+    if (overlay) {
+      overlay.classList.toggle('hidden', !this.grimoireOpen);
+      if (overlay.setAttribute) overlay.setAttribute('aria-hidden', String(!this.grimoireOpen));
+    }
+    const btn = document.getElementById('btnGrimoireToggle');
+    if (btn) {
+      btn.disabled = !this.active;
+      btn.classList.toggle('active', this.grimoireOpen);
+      if (btn.setAttribute) btn.setAttribute('aria-pressed', String(this.grimoireOpen));
+    }
+    const closeBtn = document.getElementById('btnCloseGrimoire');
+    if (closeBtn) closeBtn.disabled = !this.grimoireOpen;
+  }
+
+  // 魔導書をアクション画面の上に出現させる。描画中もアクションは等速で進む。
+  openGrimoire(reason = '', opts = {}) {
+    if (!this.active) return false;
+    this.grimoireOpen = true;
+    this.glowReason = reason || '';
+    this.glowFrames = opts.glowFrames !== undefined ? opts.glowFrames : 360;
+    this.autoCloseFrames = opts.autoCloseFrames || 0;
+    this.syncGrimoireOverlay();
+    this.refreshGrimoireUI();
+    return true;
+  }
+
+  // 魔導書を閉じる。描画途中なら、その一筆はミスにせず取り消す。
+  closeGrimoire() {
+    const wasOpen = this.grimoireOpen;
+    this.grimoireOpen = false;
+    this.autoCloseFrames = 0;
+    this.glowFrames = 0;
+    this.tracing = false;
+    this.traceBroken = false;
+    this.trace = [];
+    this.syncGrimoireOverlay();
+    if (this.grimoireCanvas) {
+      this.grimoireCanvas.classList.remove('glow');
+      this.drawGrimoire();
+    }
+    return wasOpen;
+  }
+
+  // E/Tab・タッチボタン用: 開いていれば閉じ、閉じていれば出現させる
+  toggleGrimoire(reason = 'key') {
+    if (!this.active) return false;
+    if (this.grimoireOpen) {
+      this.closeGrimoire();
+      return false;
+    }
+    return this.openGrimoire(reason);
+  }
+
+  isGrimoireOpen() { return this.grimoireOpen; }
 
   showToast(text, color = '#fff') {
     const el = document.getElementById('matchToast');
@@ -986,13 +987,16 @@ class GrimoireManager {
     this.toastTimer = setTimeout(() => el.classList.remove('show'), 1550);
   }
 
-  // ステージ開始時の魔導書準備(お邪魔点・氷結は消える。右パネルは常時魔導書)
+  // ステージ開始時の魔導書準備(お邪魔点・氷結は消え、魔導書は閉じた状態から始まる)
   resetForStage(stageIndex) {
     this.junkPoints = [];
     this.frozenPoints = new Set();
     this.trace = []; this.tracing = false; this.traceBroken = false;
     this.guideForm = 0; this.glowFrames = 0;
+    this.grimoireOpen = false;
+    this.autoCloseFrames = 0;
     this.render();
+    this.syncGrimoireOverlay();
     if (window.game) game.renderFormBar();
   }
 
@@ -1003,6 +1007,9 @@ class GrimoireManager {
     this.frozenPoints = new Set();
     this.trace = []; this.tracing = false; this.traceBroken = false;
     this.guideForm = 0; this.glowFrames = 0;
+    this.grimoireOpen = false;
+    this.autoCloseFrames = 0;
+    this.syncGrimoireOverlay();
   }
 
   // ---- 氷結 ----
@@ -1088,14 +1095,15 @@ class GrimoireManager {
   }
 
   // ---- 魔導書(図形描きで憑依) ----
-  isGrimoireActive() { return true; }
+  isGrimoireActive() { return this.active && this.grimoireOpen; }
 
-  // 魔導書を開いて描画を促す(契約切れ・バリア変化・E/Tab・解放直後)。盤面が光る。
+  // 魔導書を自動出現させて描画を促す(契約切れ・バリア変化・解放直後)。
+  // 解放直後は自動憑依済みなので、短い演出として出して自動で閉じる。
   promptGrimoire(reason) {
-    this.glowReason = reason || '';
-    this.glowFrames = 360;
-    this.refreshGrimoireUI();
-    return true;
+    if (reason === 'release') {
+      return this.openGrimoire(reason, { glowFrames: 90, autoCloseFrames: 45 });
+    }
+    return this.openGrimoire(reason);
   }
   // ボスのバリア色ガイド: 必要な図形の点を薄く表示する(記憶ではなく速さの勝負)
   setGuide(formId) {
@@ -1110,6 +1118,11 @@ class GrimoireManager {
         this.glowFrames = 0;
         if (this.grimoireCanvas) this.grimoireCanvas.classList.remove('glow');
       }
+    }
+    // 精霊解放時の短い演出表示は、描画を始めていなければ自動で閉じる
+    if (this.grimoireOpen && this.autoCloseFrames > 0 && !this.tracing) {
+      this.autoCloseFrames -= dtFrames;
+      if (this.autoCloseFrames <= 0) this.closeGrimoire();
     }
   }
 
@@ -1140,6 +1153,10 @@ class GrimoireManager {
   // 点列を提出する。成立で憑依、不成立(術式が成立しない)は描画ミスとして数える。
   submitTrace(seq) {
     if (!this.active) return { ok: false, reason: 'inactive' };
+    if (!this.grimoireOpen) {
+      this.lastTraceResult = { ok: false, reason: 'closed' };
+      return this.lastTraceResult;
+    }
     if (seq.some(i => this.frozenPoints.has(i))) {
       this.shakeGrimoire();
       this.lastTraceResult = { ok: false, reason: 'frozen' };
@@ -1168,10 +1185,10 @@ class GrimoireManager {
     }
     game.shapeDrawCount++;
     game.lastDrawnForm = formId;
-    this.glowFrames = 0;
     if (this.guideForm === formId) this.guideForm = 0;
     this.lastTraceResult = { ok: true, formId };
-    this.refreshGrimoireUI();
+    // 図形が成立して憑依したら魔導書は自動で閉じる
+    this.closeGrimoire();
     return this.lastTraceResult;
   }
 
@@ -1183,14 +1200,16 @@ class GrimoireManager {
 
   // ドラッグ描画(マウス/タッチ共通)。座標は魔導書の論理座標(300x290)。
   onGrimoirePointerDown(x, y) {
-    if (!this.active) return false;
+    if (!this.active || !this.grimoireOpen) return false;
     const junk = this.junkPoints.find(j => Math.hypot(j.x - x, j.y - y) < 26);
     if (junk) { this.discardJunkPoint(junk.id); return 'junk'; }
     return this.beginTrace(x, y);
   }
   beginTrace(x, y) {
-    if (!this.active) return false;
+    if (!this.active || !this.grimoireOpen) return false;
     // 魔導書の描画はリアルタイム(アクションは等速のまま)。
+    // 描き始めたら解放演出の自動クローズは取り消す。
+    this.autoCloseFrames = 0;
     this.tracing = true;
     this.traceBroken = false;
     this.trace = [];
@@ -1354,6 +1373,9 @@ class GrimoireManager {
     };
     canvas.addEventListener('pointerdown', (e) => {
       if (e.preventDefault) e.preventDefault();
+      if (canvas.setPointerCapture && e.pointerId !== undefined) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+      }
       const pt = toLocal(e);
       this.onGrimoirePointerDown(pt.x, pt.y);
     });
@@ -1381,7 +1403,7 @@ class GrimoireManager {
     this.drawGrimoire();
   }
 
-  // ---- 描画(右パネルは常時魔導書) ----
+  // ---- 描画(アクション画面上のオーバーレイ) ----
   render() {
     const titleEl = document.getElementById('puzzleTitle');
     const descEl = document.getElementById('puzzleDesc');
@@ -1389,6 +1411,7 @@ class GrimoireManager {
     if (!boardEl) return;
     boardEl.innerHTML = '';
     this.renderGrimoire(titleEl, descEl, boardEl);
+    this.syncGrimoireOverlay();
   }
 }
 
@@ -1474,7 +1497,7 @@ const STAGES = [
 const TUTORIAL_STEPS = [
   '① A・D（←→）で右に進んでみよう！',
   '② Spaceでジャンプしてみよう！',
-  '③ 魔導書に△三角形を描いてフレアに憑依しよう！',
+  '③ Eキーで魔導書を開いて△三角形を描こう！',
   '④ Zでダッシュ！',
   '⑤ 赤の壁は🔥突進で突破しよう！'
 ];
@@ -1526,10 +1549,14 @@ class ActionGame {
     requestAnimationFrame(() => this.loop());
   }
 
-  // 精霊を集める(E/Tab・ボタン): 魔導書を開いて盤面を光らせ、描画を促す
+  // 魔導書の開閉(E/Tab・タッチボタン): アクション画面の上に出現/消去する
+  toggleGrimoire() {
+    if (!this.running) return false;
+    return window.puzzles ? puzzles.toggleGrimoire('key') : false;
+  }
+  // 旧名。精霊を集める操作は魔導書の開閉トグルになった。
   gatherSpirits() {
-    if (!this.running) return;
-    if (window.puzzles) puzzles.promptGrimoire('key');
+    return this.toggleGrimoire();
   }
 
   bindInputs() {
@@ -1544,9 +1571,9 @@ class ActionGame {
       // Z=1柱目のアクション、X/K=2柱目のアクション(特定ペアは合体技)。形態切替は図形描きだけ。
       if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = true;
       if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = true;
-      // E/Tab=精霊を集める(魔導書を開いて盤面を光らせる)
-      if (this.running && (e.code === 'KeyE' || e.code === 'Tab') && window.puzzles) {
-        puzzles.promptGrimoire('key');
+      // E/Tab=魔導書の開閉トグル(押しっぱなしの繰り返しでは切り替えない)
+      if (this.running && !e.repeat && (e.code === 'KeyE' || e.code === 'Tab')) {
+        this.toggleGrimoire();
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -1559,6 +1586,15 @@ class ActionGame {
 
     document.querySelectorAll('.touch-btn').forEach(btn => {
       const k = btn.dataset.key;
+      if (k === 'grimoire') {
+        // タッチ用: 魔導書の開閉トグル(移動キーとは独立)
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          sfx.init();
+          this.toggleGrimoire();
+        });
+        return;
+      }
       const down = (e) => { e.preventDefault(); sfx.init(); this.keys[k] = true; };
       const up = (e) => { e.preventDefault(); this.keys[k] = false; };
       btn.addEventListener('pointerdown', down);
@@ -1566,6 +1602,14 @@ class ActionGame {
       btn.addEventListener('pointerleave', up);
       btn.addEventListener('pointercancel', up);
     });
+
+    const closeGrimoireBtn = document.getElementById('btnCloseGrimoire');
+    if (closeGrimoireBtn) {
+      closeGrimoireBtn.onclick = () => {
+        if (window.puzzles) puzzles.closeGrimoire();
+        closeGrimoireBtn.blur();
+      };
+    }
 
     document.getElementById('overlayBtn').onclick = () => {
       sfx.init();
@@ -1585,10 +1629,10 @@ class ActionGame {
       } else if (this.gameOver) {
         this.retryStage();
       }
-      // ステージ到達で精霊を自動解放する(タイトルからの開始時はここでフレア解放)
-      this.releaseStageSpirits(this.stageIndex);
       this.running = true;
       if (window.puzzles) puzzles.setActive(true);
+      // ステージ到達で精霊を自動解放する(タイトルからの開始時はここでフレア解放)
+      this.releaseStageSpirits(this.stageIndex);
       // ステージ1の最初だけ段階チュートリアルを始める
       if (this.stageIndex === 0) this.startTutorial();
     };
@@ -1770,7 +1814,7 @@ class ActionGame {
       const best = this.loadHighScore();
       document.getElementById('overlayDesc').innerHTML =
         'ステージごとに精霊が解放！魔導書に図形を描いて憑依（契約15秒・最大2柱）し、その力でギミックを突破してゴールを目指そう！<br>' +
-        '△フレア ×ソラ ―リーフ □ボルト ☆シェイド／Z＝1柱目・X＝2柱目（合体技）・E/Tab＝精霊を集める<br>' +
+        '△フレア ×ソラ ―リーフ □ボルト ☆シェイド／Z＝1柱目・X＝2柱目（合体技）・E/Tab＝魔導書を開閉<br>' +
         (best
           ? `<br>🏆 ハイスコア: <b style="color:#fde047">${best.score} pts</b> (ランク ${best.rank})`
           : '') +
@@ -1902,7 +1946,7 @@ class ActionGame {
     const cInfo = COLORS[formId - 1];
     if (reason === 'expire') {
       this.addFloatingText(p.x - 20, p.y - 14, `⌛ ${cInfo.spirit}との契約が切れた！`, '#94a3b8');
-      // 契約が切れたら魔導書が開いて描画を促す
+      // 契約が切れたら魔導書が自動出現して描画を促す
       if (window.puzzles) puzzles.promptGrimoire('contract');
     }
     this.renderFormBar();
@@ -2017,8 +2061,8 @@ class ActionGame {
         <div class="slot-status">${status}</div>
       `;
       slot.onclick = () => {
-        // スロットは表示用。憑依は魔導書に図形を描いて行う。
-        if (window.puzzles) puzzles.promptGrimoire('key');
+        // スロットは表示用。クリックすると魔導書が出現し、図形を描いて憑依する。
+        if (window.puzzles) puzzles.openGrimoire('key');
         if (released) this.addFloatingText(this.player.x - 20, this.player.y - 14, `${cInfo.shape}${cInfo.shapeName}を描いて${cInfo.spirit}に憑依！`, cInfo.color);
       };
       bar.appendChild(slot);
@@ -2026,7 +2070,7 @@ class ActionGame {
     this.updateLegend();
   }
 
-  // 図鑑(画面右下の説明)は解放したものだけ出す。最初は「？？？」の1行だけ。
+  // 図鑑(アクション画面下の説明)は解放したものだけ出す。最初は「？？？」の1行だけ。
   updateLegend() {
     const box = document.getElementById('legendBox');
     if (!box || !this.player) return;
@@ -2050,7 +2094,7 @@ class ActionGame {
       lines.push(`<div>❓ <b>？？？</b>：次の精霊は <b style="color:${next.color}">${next.icon} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
     }
     if (known >= 1) {
-      lines.push('<div>📖 <b>憑依</b>：魔導書に図形を描くと契約15秒で憑依。描き直すと延長＋<b style="color:#fde047">オーバードライブ</b>（覚醒アクション）。最大2柱、Z＝1柱目／X＝2柱目。E/Tabで精霊を集める</div>');
+      lines.push('<div>📖 <b>憑依</b>：魔導書に図形を描くと契約15秒で憑依。描き直すと延長＋<b style="color:#fde047">オーバードライブ</b>（覚醒アクション）。最大2柱、Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉</div>');
       lines.push('<div>🤝 <b>合体技</b>（X）：🔥フレア＋🌑シェイド＝影入りダッシュ（敵とP壁を透過）／🔥フレア＋⚡ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>');
     }
     if (known >= 2) lines.push('<div><b style="color:#7dd3fc">💎 隠し</b>：精霊の力で上空の秘密ルートへ！</div>');
@@ -3081,7 +3125,7 @@ class ActionGame {
           this.addFloatingText(boss.x - 20, boss.y - 18, `🛡 バリア変化！今は${cInfo.icon}${cInfo.name}！`, cInfo.color);
           this.spawnBurst(boss.x + boss.w / 2, boss.y + boss.h / 2, cInfo.color, 12);
           sfx.play('zap');
-          // 魔導書が開き、必要な図形の点がガイド表示される(速さの勝負)
+          // 魔導書が自動出現し、必要な図形の点がガイド表示される(速さの勝負)
           if (window.puzzles) puzzles.setGuide(boss.barrier);
         }
         // ボスの氷結溜め攻撃(2秒の予告のあとパズルを2マス凍らせる)
