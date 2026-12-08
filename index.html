@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PUZZLE SHIFT KNIGHT - 色別ギミック×5種パズル</title>
+<title>PUZZLE SHIFT KNIGHT - 魔導書に図形を描いて精霊に憑依</title>
 <style>
   :root {
     --bg: #0c0f17;
@@ -120,6 +120,14 @@
     gap: 10px;
     flex-wrap: wrap;
   }
+  .tutorial-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: #12233d; border: 1px solid #38bdf8; border-radius: 8px;
+    padding: 7px 12px; font-size: 0.85rem; font-weight: 700; color: #e0f2fe;
+  }
+  .tutorial-bar.hidden { display: none; }
+  .tutorial-bar .tut-step { color: #7dd3fc; white-space: nowrap; }
+  .form-slot.locked { opacity: 0.55; }
   .hearts { color: #ff4d5a; font-size: 1.05rem; letter-spacing: 2px; }
   .stat-pill { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
   .stat-pill b { color: var(--text); font-size: 0.9rem; }
@@ -174,35 +182,6 @@
   .overlay-banner h2 { margin: 0; font-size: 1.6rem; }
   .overlay-banner p { margin: 0; color: #cbd5e1; max-width: 490px; font-size: 0.87rem; line-height: 1.55; }
 
-  /* スロー中は画面を覆わず、上部の小さなバナーだけ出す(スローの動きが見えるように) */
-  .pause-overlay {
-    position: absolute;
-    inset: 0;
-    background: transparent;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    padding-top: 10px;
-    gap: 10px;
-    z-index: 4;
-    pointer-events: none;
-  }
-  .pause-overlay.hidden { display: none; }
-  .pause-box {
-    background: rgba(15, 23, 42, 0.92);
-    border: 2px solid #38bdf8;
-    border-radius: 12px;
-    padding: 10px 18px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-    pointer-events: auto;
-  }
-  .pause-box h3 { margin: 0; font-size: 1.15rem; color: #e2e8f0; }
 
   .btn-primary {
     background: linear-gradient(135deg, #38bdf8, #6366f1);
@@ -234,7 +213,7 @@
   }
   .btn-secondary:hover { background: #29354d; border-color: #4f648d; }
 
-  .btn-resume-puzzle {
+  .btn-gather {
     width: 100%;
     padding: 9px 14px;
     border-radius: 8px;
@@ -246,13 +225,7 @@
     cursor: pointer;
     transition: all 0.15s;
   }
-  .btn-resume-puzzle.paused-state {
-    background: linear-gradient(135deg, #10b981, #0ea5e9);
-    border-color: #7dd3fc;
-    color: #fff;
-    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
-  }
-  .btn-resume-puzzle:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-gather:disabled { opacity: 0.4; cursor: not-allowed; }
 
   /* 5 Color Action Slots */
   .form-bar {
@@ -667,6 +640,21 @@
     font-size: 0.71rem;
     color: #cbd5e1;
   }
+    @keyframes jig-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .form-slot.blocked { border-color: #c084fc !important; }
+    .form-slot.frozen { border-color: #7dd3fc !important; }
+    .form-slot .slot-status { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+    .form-slot { cursor: default; }
+    /* ---- 魔導書(図形描きで憑依) ---- */
+    .grimoire-wrap { text-align: center; }
+    .grimoire-canvas { width: min(320px, 100%); height: auto; background: radial-gradient(circle at 50% 45%, #1e293b, #0b0f18 72%); border: 1px solid #334155; border-radius: 12px; touch-action: none; cursor: crosshair; }
+    .grimoire-canvas.glow { animation: grimoireGlow .7s ease-in-out infinite alternate; border-color: #fde047; }
+    @keyframes grimoireGlow { from { box-shadow: 0 0 6px rgba(253,224,71,.35); } to { box-shadow: 0 0 26px rgba(253,224,71,.95); } }
+    .grimoire-canvas.shake { animation: grimoireShake .25s ease; }
+    @keyframes grimoireShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    .grimoire-shapes { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 8px; font-size: .72rem; }
+    .grimoire-shape { border: 1px solid #334155; border-radius: 999px; padding: 2px 8px; background: #101520; }
+    .grimoire-shape.locked { opacity: .45; }
 </style>
 </head>
 <body>
@@ -674,7 +662,7 @@
 <header>
   <div class="brand">
     <span>⚡ PUZZLE SHIFT KNIGHT</span>
-    <span class="badge">隠し連携ルート × 時間延長 × 5種パズル</span>
+    <span class="badge">ステージごとに精霊解放 × 魔導書に図形を描いて憑依</span>
   </div>
   <div class="header-controls">
     <button class="btn-sm active" id="btnStage1" disabled title="ステージ選択はできません" onclick="game.selectStage(0); this.blur()">STAGE 1</button>
@@ -702,14 +690,14 @@
       </div>
     </div>
 
+    <div class="tutorial-bar hidden" id="tutorialBar">
+      <span id="tutorialText"></span>
+      <span class="tut-step" id="tutorialStep"></span>
+      <button class="btn-sm" onclick="game.skipTutorial(); this.blur()">スキップ</button>
+    </div>
+
     <div class="canvas-wrap">
       <canvas id="gameCanvas" width="640" height="416"></canvas>
-      <div class="pause-overlay hidden" id="pauseOverlay">
-        <div class="pause-box">
-          <h3>🐢 SLOW（パズル中・0.2倍速）</h3>
-          <button class="btn-primary" id="btnResumeCanvas" onclick="game.setPuzzlePaused(false); this.blur()">▶ スローを解除（通常速度へ）</button>
-        </div>
-      </div>
       <div class="overlay-banner" id="overlayBanner">
         <h2 id="overlayTitle">PUZZLE SHIFT KNIGHT</h2>
         <p id="overlayDesc"></p>
@@ -725,8 +713,9 @@
       <div>
         移動: <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> |
         ジャンプ: <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> |
-        特殊アクション: <kbd>Z</kbd>/<kbd>J</kbd>/<kbd>Shift</kbd> |
-        色切替: <kbd>1</kbd>〜<kbd>5</kbd> |
+        アクション: <kbd>Z</kbd>(1柱目) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
+        憑依: 魔導書に図形を描く(契約15秒・最大2柱) |
+        精霊を集める: <kbd>E</kbd>/<kbd>Tab</kbd> |
         崖際ジャンプ＆先行入力 0.1秒対応
       </div>
       <div class="touch-controls">
@@ -734,48 +723,34 @@
         <button class="touch-btn" data-key="right">▶</button>
         <button class="touch-btn" data-key="jump">JUMP</button>
         <button class="touch-btn" data-key="action" style="border-color:#38bdf8;">ACT</button>
+        <button class="touch-btn" data-key="action2" style="border-color:#c084fc;">ACT2</button>
       </div>
     </div>
   </section>
 
-  <!-- RIGHT: 5 DIFFERENT PUZZLES -->
+  <!-- RIGHT: GRIMOIRE -->
   <section class="puzzle-card">
-    <div class="puzzle-tabs" id="puzzleTabs"></div>
-
     <div class="puzzle-info">
       <div>
-        <h3 id="puzzleTitle">パズル名</h3>
-        <p id="puzzleDesc">説明</p>
+        <h3 id="puzzleTitle">📖 魔導書</h3>
+        <p id="puzzleDesc">図形を一筆で描いて精霊に憑依！契約15秒・描き直しで延長＋オーバードライブ。最大2柱（Z＝1柱目／X＝2柱目・合体技）。お邪魔点はクリックで破棄。</p>
       </div>
-      <button class="btn-sm" id="btnReshuffle" onclick="puzzles.reshuffle(); this.blur()">🔄 盤面リセット</button>
     </div>
-
-    <div class="style-buff-bar" id="styleBuffBar"></div>
-
-    <div class="puzzle-guide hidden" id="puzzleGuide"></div>
 
     <div class="board-stage">
       <div class="puzzle-lock-overlay" id="puzzleLockOverlay">
         <div class="lock-icon">🔒</div>
-        <div class="lock-title">パズル待機中</div>
-        <div class="lock-sub">左側の「<b>▶ START</b>」を押すとパズルが起動します</div>
+        <div class="lock-title">魔導書待機中</div>
+        <div class="lock-sub">左側の「<b>▶ START</b>」を押すと魔導書が開きます</div>
       </div>
       <div class="match-toast" id="matchToast"></div>
       <div id="puzzleBoard"></div>
     </div>
 
-    <button class="btn-resume-puzzle" id="btnResumePuzzle" disabled onclick="game.togglePuzzlePause(); this.blur()">🐢 スローにしてパズル</button>
+    <button class="btn-gather" id="btnGatherSpirits" disabled onclick="game.gatherSpirits(); this.blur()">📖 精霊を集める（E/Tab）</button>
 
-    <div class="legend-box">
-      <div><b style="color:#ff4d5a">🔥 赤×3</b>：赤壁破壊＋突進＆高速移動(+時間延長)</div>
-      <div><b style="color:#38bdf8">💧 青×3</b>：3段跳＆大上昇、上昇中にACTで急降下攻撃(+時間延長)</div>
-      <div><b style="color:#34d399">🍀 緑×3</b>：的を起動＆連射レーザー(+時間延長)</div>
-      <div><b style="color:#facc15">⚡ 黄×3</b>：電流無効・疾走＆放電バリア(+時間延長)</div>
-      <div><b style="color:#c084fc">🌑 紫×3</b>：影潜りでステルス＆すり抜け(+時間延長)</div>
-      <div><b style="color:#7dd3fc">💎 隠し</b>：複数色コンボで上空の秘密ルートへ！</div>
-      <div><b style="color:#c084fc">👑 カラーシフト・ボス</b>：弱点の色が変わる！同じ色のアクションで大ダメージ＆スタン、違う色は反撃される！</div>
-      <div><b style="color:#fde047">🔥 覚醒</b>：4つ以上同時消しで数秒間アクション強化！（5つ消しはさらに長い）</div>
-      <div><b style="color:#7dd3fc">🧊 氷結</b>：ガーディアンやボスがパズルを凍らせる。アクションの攻撃を当てると1マスずつ解凍！</div>
+    <div class="legend-box" id="legendBox">
+      <div>❓ <b>？？？</b>：まだ出会っていない色があるよ。ステージを進むと新しい精霊が解放されるよ</div>
     </div>
   </section>
 </div>
@@ -926,479 +901,83 @@ class SoundEngine {
 const sfx = new SoundEngine();
 
 /* =========================================================
-   2. COLOR FORMS & 5 PUZZLE MODES DATA
+   2. COLOR FORMS & GRIMOIRE DATA
    ========================================================= */
 const COLORS = [
-  { id: 0, formId: 1, name: 'ブレイカー', icon: '🔥', color: '#ff4d5a', actionName: '突進＆加速' },
-  { id: 1, formId: 2, name: 'スカイ',     icon: '💧', color: '#38bdf8', actionName: '上昇＆スカイダイブ' },
-  { id: 2, formId: 3, name: 'シューター', icon: '🍀', color: '#34d399', actionName: '連射レーザー' },
-  { id: 3, formId: 4, name: 'エレキ',     icon: '⚡', color: '#facc15', actionName: '疾走＆放電' },
-  { id: 4, formId: 5, name: 'シャドウ',   icon: '🌑', color: '#c084fc', actionName: '影潜り' }
+  { id: 0, formId: 1, name: 'ブレイカー', spirit: 'フレア', icon: '🔥', color: '#ff4d5a', actionName: '突進＆加速', shape: '△', shapeName: '三角形' },
+  { id: 1, formId: 2, name: 'スカイ',     spirit: 'ソラ',   icon: '💧', color: '#38bdf8', actionName: '上昇＆スカイダイブ', shape: '×', shapeName: '交差' },
+  { id: 2, formId: 3, name: 'シューター', spirit: 'リーフ', icon: '🍀', color: '#34d399', actionName: '連射レーザー', shape: '―', shapeName: '直線' },
+  { id: 3, formId: 4, name: 'エレキ',     spirit: 'ボルト', icon: '⚡', color: '#facc15', actionName: '疾走＆放電', shape: '□', shapeName: '四角形' },
+  { id: 4, formId: 5, name: 'シャドウ',   spirit: 'シェイド', icon: '🌑', color: '#c084fc', actionName: '影潜り', shape: '☆', shapeName: '五芒星' }
 ];
 
-/* パズルごとの時間延長ボーナス（揃えた色1色あたり、秒）
-   ① スワップ +3（基準） / ② スライド +7（空きマス経由で揃える手数が一番多い）
-   ③ 2×2回転 +5（4マス同時回転の調整が必要） / ④ ループ・シフト +4（1手で行・列全体が動く）
-   ⑤ カラーチェンジ +6（十字の色が連動して変わるため狙い通りに揃えにくい） */
-const PUZZLE_MODES = {
-  1: {
-    id: 1, short: '入替', icon: '⇄',
-    title: '① スワップ・マッチ (隣接入替)',
-    desc: '隣り合う2マスを選んで入れ替え、同じ色を縦横に3つ揃えよう！',
-    styleName: '剣士スタイル',
-    timeBonusSec: 3,
-    styleBuff: 'スタイル効果: 3つ揃えた時の時間延長 +3秒ボーナス！'
-  },
-  2: {
-    id: 2, short: 'スライド', icon: '⊞',
-    title: '② スライド・マッチ (空きマス移動)',
-    desc: '黒い空きマスの上下左右をクリックしてスライド！同じ色を3つ揃えよう！',
-    styleName: '重装スタイル',
-    timeBonusSec: 7,
-    styleBuff: 'スタイル効果: 時間延長 +7秒！ダメージ後の無敵時間が延長＆落下着地が素早い！'
-  },
-  3: {
-    id: 3, short: '2×2回転', icon: '↻',
-    title: '③ ギア・ローテート (4マス回転)',
-    desc: 'マスの間にある「↻」を押すと周囲4マスが時計回りに回転！3つ揃えよう！',
-    styleName: '空戦スタイル',
-    timeBonusSec: 5,
-    styleBuff: 'スタイル効果: 時間延長 +5秒！基本の空中制御が滑らか＆微ジャンプUP！'
-  },
-  4: {
-    id: 4, short: '行列シフト', icon: '⇕',
-    title: '④ ループ・シフト (行/列スライド)',
-    desc: '外枠の矢印を押すとその行・列が1マス循環シフト！同じ色を3つ揃えよう！',
-    styleName: '疾風スタイル',
-    timeBonusSec: 4,
-    styleBuff: 'スタイル効果: 時間延長 +4秒！基本の移動スピードがさらにアップ！'
-  },
-  5: {
-    id: 5, short: '色変化', icon: '✦',
-    title: '⑤ カラーチェンジ (十字色送り)',
-    desc: 'マスを押すと、押したマスと上下左右（十字の5マス）の色が1つずつ進むよ（🔥→💧→🍀→⚡→🌀→🔥）。同じ色を縦横に3つ揃えよう！',
-    styleName: '魔導スタイル',
-    timeBonusSec: 6,
-    styleBuff: 'スタイル効果: 時間延長 +6秒！特殊アクションのクールダウン短縮！',
-    guide: '<div class="guide-title">✦ カラーチェンジの遊び方</div>'
-      + '<div class="guide-cross">💧<br>💧🔥💧<br>💧</div>'
-      + '<div>真ん中を押すと、＋の形の5マスが1つずつ色が進むよ</div>'
-      + '<div>色の順番：🔥 → 💧 → 🍀 → ⚡ → 🌀 → 🔥（5回押すと元の色に戻る）</div>'
-      + '<div>角のマスは3マス、端のマスは4マスだけ変わるよ。凍ったマスとお邪魔ブロックは変わらないよ</div>'
-      + '<div>コツ：横に揃えたいときは、揃えたいマスの上下を押そう（横並びの中ではそのマスだけ変わるよ）</div>'
-  }
+// 契約時間: 図形を描いて憑依してから15秒(900フレーム)。描き直すと15秒に回復+オーバードライブ
+const CONTRACT_FRAMES = 900;
+
+/* =========================================================
+   魔導書の点配置: 五角形の頂点5つ+中心1つ(計6点)
+   0=上 1=右上 2=右下 3=左下 4=左上 5=中心
+   どの図形も一筆で描け、辺の集合で判定するので始点・向きは自由。
+   △フレア: 0-3-2-0 / ×ソラ: 4-5-2-3-5-1(中心を通る2本の対角線+下辺)
+   ―リーフ: 4-1(上の横線。3-2の下の横線でも可)
+   □ボルト: 1-2-3-4-1(台形の四角形) / ☆シェイド: 0-2-4-1-3-0(五芒星)
+   中心以外の辺は中心から約34離れているので、吸着半径27では誤って中心を拾わない。
+   ========================================================= */
+const GRIMOIRE_W = 300, GRIMOIRE_H = 290, GRIMOIRE_SNAP = 27;
+const GRIMOIRE_POINTS = [
+  { x: 150, y: 40 }, { x: 257, y: 117 }, { x: 216, y: 243 },
+  { x: 84, y: 243 }, { x: 43, y: 117 }, { x: 150, y: 152 }
+];
+const SHAPE_TRACES = {
+  1: [0, 3, 2, 0],
+  2: [4, 5, 2, 3, 5, 1],
+  3: [4, 1],
+  4: [1, 2, 3, 4, 1],
+  5: [0, 2, 4, 1, 3, 0]
 };
 
 /* =========================================================
-   3. 5-IN-1 MATCH-3 PUZZLE MANAGER (WITH JUNK BLOCKS)
+   3. GRIMOIRE MANAGER (SHAPE-DRAWING POSSESSION)
    ========================================================= */
-const JUNK = -3;
+/* ステージ到達で自動解放される精霊(formId)。累積ギミックの構造を維持する。
+   STAGE 1: フレア(赤) / STAGE 2: ソラ(青) / STAGE 3: リーフ(緑)
+   STAGE 4: ボルト(黄)とシェイド(紫)の両方 */
+const STAGE_SPIRITS = [[1], [2], [3], [4, 5]];
 
-class MatchPuzzleManager {
+class GrimoireManager {
   constructor() {
-    this.N = 5;
-    this.mode = 1;
     this.active = false;
-    this.boards = {};
-    this.selected = null;
-    this.busy = false;
-    this.poppingSet = new Set();
-    this.dropMap = null;
-    this.maxChain = 0;
-    this.moveCount = 0;
-    // 盤面リセットの残り回数(ステージごと・5盤面で共有)
-    this.reshuffleMax = 3;
-    this.reshuffleLeft = 3;
-    // 凍結中のマス(盤面ごと): 動かせず・揃わず・落ちない
-    this.frozen = {};
-    for (let m = 1; m <= 5; m++) this.frozen[m] = new Set();
-
-    for (let m = 1; m <= 5; m++) {
-      this.boards[m] = this.createInitialBoard(m, 0);
-    }
-    this.renderTabs();
-    this.selectMode(1, true);
+    this.misses = 0;        // 図形描画の失敗回数(術式が成立しなかった回数・最終ランク用)
+    this.junkPoints = [];           // 魔導書に落ちたお邪魔点 {id,x,y}(上限8・クリックで破棄)
+    this.junkSeq = 0;
+    this.frozenPoints = new Set();  // 氷結中の魔導書の点index
+    this.trace = [];                // 描画中の点index列
+    this.tracing = false;
+    this.traceBroken = false;       // お邪魔点/凍った点で描画が途切れた直後
+    this.guideForm = 0;             // ボスのバリア色ガイド(formId・0=なし)
+    this.glowFrames = 0;            // 魔導書が光って描画を促す残りフレーム
+    this.glowReason = '';
+    this.grimoireCanvas = null;
+    this.lastTraceResult = null;
+    this.grimoirePoints = GRIMOIRE_POINTS;
+    this.shapeTraces = SHAPE_TRACES;
+    Object.defineProperty(this, 'junkPieces', { get() { return this.junkPoints.length; } });
+    this.resetForStage(0);
     this.setActive(false);
   }
 
-  triggerFullDrop() {
-    this.dropMap = Array.from({ length: this.N }, (_, r) =>
-      Array.from({ length: this.N }, () => r + 2)
-    );
-  }
-
+  // ---- 基本 ----
   setActive(flag) {
-    const wasActive = this.active;
     this.active = flag;
     const overlay = document.getElementById('puzzleLockOverlay');
     if (overlay) overlay.classList.toggle('hidden', flag);
-    if (flag && !wasActive) {
-      this.triggerFullDrop();
-      this.renderBoard();
-    }
-    if (window.game) game.syncPauseUI();
-    this.updateReshuffleButton();
-  }
-
-  // 盤面リセットボタンの残り回数表示と有効/無効を更新する
-  updateReshuffleButton() {
-    const btn = document.getElementById('btnReshuffle');
-    if (!btn) return;
-    btn.textContent = `🔄 盤面リセット（残り${this.reshuffleLeft}回）`;
-    btn.disabled = !this.active || this.reshuffleLeft <= 0;
-  }
-
-  resetAllBoards() {
-    this.selected = null;
-    this.busy = false;
-    this.poppingSet = new Set();
-    // ステージ開始で盤面リセットの回数を補充する
-    this.reshuffleLeft = this.reshuffleMax;
-    for (let m = 1; m <= 5; m++) {
-      this.boards[m] = this.createInitialBoard(m, 0);
-    }
-    this.triggerFullDrop();
-    this.renderBoard();
-    this.updateReshuffleButton();
-  }
-
-  countJunk(b) {
-    let cnt = 0;
-    for (let r = 0; r < this.N; r++)
-      for (let c = 0; c < this.N; c++)
-        if (b[r][c] === JUNK) cnt++;
-    return cnt;
-  }
-
-  addJunkOnDamage() {
-    if (!this.active) return;
-    const drops = Array.from({ length: this.N }, () => Array(this.N).fill(0));
-    let addedOnCurrent = 0;
-
-    for (let m = 1; m <= 5; m++) {
-      const b = this.boards[m];
-      const countToAdd = (m === this.mode) ? 2 : 1;
-      for (let k = 0; k < countToAdd; k++) {
-        if (this.countJunk(b) >= 8) break;
-        const candidates = [];
-        for (let r = 0; r < this.N; r++) {
-          for (let c = 0; c < this.N; c++) {
-            if (b[r][c] >= 0 && !this.frozen[m].has(`${r},${c}`)) candidates.push([r, c]);
-          }
-        }
-        if (!candidates.length) break;
-        const [rr, cc] = candidates[Math.floor(Math.random() * candidates.length)];
-        b[rr][cc] = JUNK;
-        if (m === this.mode) {
-          drops[rr][cc] = rr + 2;
-          addedOnCurrent++;
-        }
-      }
-      if (m === 1 && !this.hasValidSwapMove(b, 1)) {
-        this.boards[1] = this.createInitialBoard(1, this.countJunk(b));
-      }
-    }
-
-    if (this.selected) {
-      const [sr, sc] = this.selected;
-      if (this.boards[this.mode][sr][sc] === JUNK) this.selected = null;
-    }
-
-    if (addedOnCurrent > 0) {
-      this.dropMap = drops;
-      this.showToast(`🪨 被弾！お邪魔ブロック ×${addedOnCurrent} 追加！`, '#f87171');
-    }
-    this.renderBoard();
-  }
-
-  // ボスの妨害: 定期的にお邪魔ブロックを降らせる(今の盤面+2、他+1、盤面ごと最大8個)
-  addJunkRain() {
-    if (!this.active) return;
-    const drops = Array.from({ length: this.N }, () => Array(this.N).fill(0));
-    let addedOnCurrent = 0;
-
-    for (let m = 1; m <= 5; m++) {
-      const b = this.boards[m];
-      const countToAdd = (m === this.mode) ? 2 : 1;
-      for (let k = 0; k < countToAdd; k++) {
-        if (this.countJunk(b) >= 8) break;
-        const candidates = [];
-        for (let r = 0; r < this.N; r++) {
-          for (let c = 0; c < this.N; c++) {
-            if (b[r][c] >= 0 && !this.frozen[m].has(`${r},${c}`)) candidates.push([r, c]);
-          }
-        }
-        if (!candidates.length) break;
-        const [rr, cc] = candidates[Math.floor(Math.random() * candidates.length)];
-        b[rr][cc] = JUNK;
-        if (m === this.mode) {
-          drops[rr][cc] = rr + 2;
-          addedOnCurrent++;
-        }
-      }
-      if (m === 1 && !this.hasValidSwapMove(b, 1)) {
-        this.boards[1] = this.createInitialBoard(1, this.countJunk(b));
-      }
-    }
-
-    if (this.selected) {
-      const [sr, sc] = this.selected;
-      if (this.boards[this.mode][sr][sc] === JUNK) this.selected = null;
-    }
-
-    if (addedOnCurrent > 0) {
-      this.dropMap = drops;
-      this.showToast(`💀 ボスの妨害！お邪魔ブロック ×${addedOnCurrent} 降臨！`, '#c084fc');
-    }
-    this.renderBoard();
-  }
-
-  // ステージクリア後: 全盤面に残っているお邪魔ブロックを掃除する
-  clearAllJunk() {
-    let cleared = 0;
-    for (let m = 1; m <= 5; m++) {
-      const b = this.boards[m];
-      for (let r = 0; r < this.N; r++) {
-        for (let c = 0; c < this.N; c++) {
-          if (b[r][c] !== JUNK) continue;
-          b[r][c] = this.pickSafeColor(b, r, c);
-          cleared++;
-        }
-      }
-    }
-    if (cleared > 0) {
-      this.triggerFullDrop();
-      this.renderBoard();
-      this.showToast(`🧹 お邪魔ブロック ${cleared}個を掃除！`, '#4ade80');
-    }
-    return cleared;
-  }
-
-  // (r,c)に置いても3つ揃いを作らない色を選ぶ
-  pickSafeColor(b, r, c) {
-    const at = (rr, cc) => (rr >= 0 && rr < this.N && cc >= 0 && cc < this.N) ? b[rr][cc] : -9;
-    const completes = (col) => {
-      const pairs = [
-        [[r, c - 1], [r, c - 2]], [[r, c - 1], [r, c + 1]], [[r, c + 1], [r, c + 2]],
-        [[r - 1, c], [r - 2, c]], [[r - 1, c], [r + 1, c]], [[r + 1, c], [r + 2, c]],
-      ];
-      return pairs.some(([p1, p2]) => at(p1[0], p1[1]) === col && at(p2[0], p2[1]) === col);
-    };
-    for (let t = 0; t < 10; t++) {
-      const col = Math.floor(Math.random() * 5);
-      if (!completes(col)) return col;
-    }
-    return Math.floor(Math.random() * 5);
-  }
-
-  isFrozen(r, c) {
-    const s = this.frozen[this.mode];
-    return !!s && s.has(`${r},${c}`);
-  }
-
-  // 氷結攻撃: 今の盤面のランダムな2マスを凍らせる
-  freezeRandomCells(count = 2) {
-    if (!this.active) return 0;
-    const b = this.boards[this.mode];
-    const candidates = [];
-    for (let r = 0; r < this.N; r++)
-      for (let c = 0; c < this.N; c++)
-        if (b[r][c] >= 0 && !this.frozen[this.mode].has(`${r},${c}`)) candidates.push([r, c]);
-    let frozen = 0;
-    while (candidates.length && frozen < count) {
-      const i = Math.floor(Math.random() * candidates.length);
-      const [r, c] = candidates.splice(i, 1)[0];
-      this.frozen[this.mode].add(`${r},${c}`);
-      frozen++;
-    }
-    if (frozen > 0) {
-      this.showToast(`🧊 パズルが${frozen}マス凍った！攻撃を当てて解凍！`, '#7dd3fc');
-      this.renderBoard();
-    }
-    return frozen;
-  }
-
-  // 解凍: アクション側の攻撃が1回当たるごとに1マス解ける(今の盤面を優先)
-  thawOne() {
-    const order = [this.mode, 1, 2, 3, 4, 5].filter((v, i, a) => a.indexOf(v) === i);
-    for (const m of order) {
-      const set = this.frozen[m];
-      if (set && set.size > 0) {
-        const arr = [...set];
-        const key = arr[Math.floor(Math.random() * arr.length)];
-        set.delete(key);
-        this.showToast('🧊 解凍！', '#7dd3fc');
-        this.renderBoard();
-        return true;
-      }
-    }
-    return false;
-  }
-
-  createInitialBoard(mode, junkCount = 0) {
-    let b;
-    // 盤面を作り直すときは凍結も解ける
-    if (this.frozen) this.frozen[mode] = new Set();
-    const maxJunk = Math.min(junkCount, 8);
-    for (let attempt = 0; attempt < 90; attempt++) {
-      b = Array.from({ length: this.N }, () =>
-        Array.from({ length: this.N }, () => Math.floor(Math.random() * 5))
-      );
-      if (mode === 2) b[4][4] = -1;
-
-      let placed = 0;
-      let guard = 0;
-      while (placed < maxJunk && guard < 100) {
-        guard++;
-        const r = Math.floor(Math.random() * this.N);
-        const c = Math.floor(Math.random() * this.N);
-        if (b[r][c] >= 0) {
-          b[r][c] = JUNK;
-          placed++;
-        }
-      }
-
-      for (let r = 0; r < this.N; r++) {
-        for (let c = 0; c < this.N; c++) {
-          if (b[r][c] < 0) continue;
-          while (
-            (c >= 2 && b[r][c - 1] === b[r][c] && b[r][c - 2] === b[r][c]) ||
-            (r >= 2 && b[r - 1][c] === b[r][c] && b[r - 2][c] === b[r][c])
-          ) {
-            b[r][c] = (b[r][c] + 1) % 5;
-          }
-        }
-      }
-      if (mode !== 1 || this.hasValidSwapMove(b, mode)) break;
-    }
-    return b;
-  }
-
-  pickBalancedColor(b) {
-    const counts = [0, 0, 0, 0, 0];
-    for (let r = 0; r < this.N; r++)
-      for (let c = 0; c < this.N; c++)
-        if (b[r][c] >= 0) counts[b[r][c]]++;
-    const scarce = [];
-    for (let i = 0; i < 5; i++) if (counts[i] < 3) scarce.push(i);
-    if (scarce.length > 0 && Math.random() < 0.65) {
-      return scarce[Math.floor(Math.random() * scarce.length)];
-    }
-    return Math.floor(Math.random() * 5);
-  }
-
-  hasValidSwapMove(b, mode = this.mode) {
-    const test = (r1, c1, r2, c2) => {
-      if (b[r1][c1] < 0 || b[r2][c2] < 0) return false;
-      if (this.frozen[mode].has(`${r1},${c1}`) || this.frozen[mode].has(`${r2},${c2}`)) return false;
-      [b[r1][c1], b[r2][c2]] = [b[r2][c2], b[r1][c1]];
-      const ok = this.findMatches(b, mode).matchedCells.size > 0;
-      [b[r1][c1], b[r2][c2]] = [b[r2][c2], b[r1][c1]];
-      return ok;
-    };
-    for (let r = 0; r < this.N; r++) {
-      for (let c = 0; c < this.N; c++) {
-        if (c + 1 < this.N && test(r, c, r, c + 1)) return true;
-        if (r + 1 < this.N && test(r, c, r + 1, c)) return true;
-      }
-    }
-    return false;
-  }
-
-  findMatches(b, mode = this.mode) {
-    const matchedCells = new Set();
-    const adjacentJunk = new Set();
-    const colorCounts = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0 };
-    const frozenSet = this.frozen[mode] || new Set();
-
-    for (let r = 0; r < this.N; r++) {
-      let c = 0;
-      while (c < this.N) {
-        const val = b[r][c];
-        if (val < 0 || frozenSet.has(`${r},${c}`)) { c++; continue; }
-        let len = 1;
-        while (c + len < this.N && b[r][c + len] === val && !frozenSet.has(`${r},${c + len}`)) len++;
-        if (len >= 3) for (let k = 0; k < len; k++) matchedCells.add(`${r},${c + k}`);
-        c += len;
-      }
-    }
-    for (let c = 0; c < this.N; c++) {
-      let r = 0;
-      while (r < this.N) {
-        const val = b[r][c];
-        if (val < 0 || frozenSet.has(`${r},${c}`)) { r++; continue; }
-        let len = 1;
-        while (r + len < this.N && b[r + len][c] === val && !frozenSet.has(`${r + len},${c}`)) len++;
-        if (len >= 3) for (let k = 0; k < len; k++) matchedCells.add(`${r + k},${c}`);
-        r += len;
-      }
-    }
-
-    matchedCells.forEach(key => {
-      const [r, c] = key.split(',').map(Number);
-      if (b[r][c] >= 0) colorCounts[b[r][c]]++;
-      [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
-        const nr = r + dr, nc = c + dc;
-        if (nr >= 0 && nr < this.N && nc >= 0 && nc < this.N && b[nr][nc] === JUNK) {
-          adjacentJunk.add(`${nr},${nc}`);
-        }
-      });
-    });
-
-    return { matchedCells, adjacentJunk, colorCounts };
-  }
-
-  selectMode(modeId, silent = false) {
-    if (this.busy) return;
-    this.mode = modeId;
-    this.selected = null;
-    const pm = PUZZLE_MODES[modeId];
-    document.getElementById('puzzleTitle').textContent = pm.title;
-    document.getElementById('puzzleDesc').textContent = pm.desc;
-    document.getElementById('styleBuffBar').innerHTML = `<b>${pm.styleName}</b> — ${pm.styleBuff}`;
-    const guideEl = document.getElementById('puzzleGuide');
-    if (guideEl) {
-      guideEl.innerHTML = pm.guide || '';
-      guideEl.classList.toggle('hidden', !pm.guide);
-    }
-    this.renderTabs();
-    if (this.active) this.triggerFullDrop();
-    this.renderBoard();
-    if (window.game && this.active) game.onPuzzleStyleChanged(modeId);
-    if (!silent) sfx.play('click');
-  }
-
-  reshuffle() {
-    if (!this.active || this.busy) return;
-    if (this.reshuffleLeft <= 0) {
-      this.showToast('盤面リセットは使い切ったよ！', '#f87171');
-      return;
-    }
-    this.reshuffleLeft--;
-    this.selected = null;
-    const junks = this.countJunk(this.boards[this.mode]);
-    this.boards[this.mode] = this.createInitialBoard(this.mode, junks);
-    sfx.play('click');
-    this.triggerFullDrop();
-    this.renderBoard();
-    this.updateReshuffleButton();
-  }
-
-  renderTabs() {
-    const wrap = document.getElementById('puzzleTabs');
-    wrap.innerHTML = '';
-    for (let m = 1; m <= 5; m++) {
-      const pm = PUZZLE_MODES[m];
-      const btn = document.createElement('button');
-      btn.className = 'p-tab' + (this.mode === m ? ' active' : '');
-      btn.innerHTML = `<span style="font-size:1.05rem">${pm.icon}</span><span>${pm.short}</span><span style="font-size:0.62rem;color:#7dd3fc">+${pm.timeBonusSec}秒</span>`;
-      btn.onclick = () => { this.selectMode(m); btn.blur(); };
-      wrap.appendChild(btn);
-    }
+    const btn = document.getElementById('btnGatherSpirits');
+    if (btn) btn.disabled = !flag;
   }
 
   showToast(text, color = '#fff') {
     const el = document.getElementById('matchToast');
+    if (!el) return;
     el.textContent = text;
     el.style.color = color;
     el.style.borderColor = color;
@@ -1407,454 +986,498 @@ class MatchPuzzleManager {
     this.toastTimer = setTimeout(() => el.classList.remove('show'), 1550);
   }
 
-  resolveMatches(combo = 1) {
-    if (!this.active) { this.busy = false; return; }
-    const b = this.boards[this.mode];
-    const { matchedCells, adjacentJunk, colorCounts } = this.findMatches(b);
-    if (matchedCells.size === 0) {
-      this.busy = false;
-      if (this.mode === 1 && !this.hasValidSwapMove(b)) {
-        const junks = this.countJunk(b);
-        this.boards[1] = this.createInitialBoard(1, junks);
-        this.triggerFullDrop();
-        this.showToast('手詰まりのため盤面シャッフル！', '#94a3b8');
+  // ステージ開始時の魔導書準備(お邪魔点・氷結は消える。右パネルは常時魔導書)
+  resetForStage(stageIndex) {
+    this.junkPoints = [];
+    this.frozenPoints = new Set();
+    this.trace = []; this.tracing = false; this.traceBroken = false;
+    this.guideForm = 0; this.glowFrames = 0;
+    this.render();
+    if (window.game) game.renderFormBar();
+  }
+
+  // タイトルに戻る・最初から遊ぶときの記録リセット
+  resetProgress() {
+    this.misses = 0;
+    this.junkPoints = [];
+    this.frozenPoints = new Set();
+    this.trace = []; this.tracing = false; this.traceBroken = false;
+    this.guideForm = 0; this.glowFrames = 0;
+  }
+
+  // ---- 氷結 ----
+  // 魔導書の点2つを凍結する(凍った点は結べない)
+  freezeRandomCells(count = 2) {
+    if (!this.active) return 0;
+    const frozen = this.freezePoints(count);
+    if (frozen > 0 && window.game && game.discoveredExtra) {
+      game.discoveredExtra.freeze = true;
+      game.updateLegend();
+    }
+    return frozen;
+  }
+  // 魔導書の点を凍らせる(凍った点は結べない)
+  freezePoints(count) {
+    const cands = GRIMOIRE_POINTS.map((_, i) => i).filter(i => !this.frozenPoints.has(i));
+    let n = 0;
+    while (n < count && cands.length > 0) {
+      const i = Math.floor(Math.random() * cands.length);
+      this.frozenPoints.add(cands.splice(i, 1)[0]);
+      n++;
+    }
+    if (n > 0) {
+      this.showToast('🧊 魔導書の点が' + n + 'つ凍った！攻撃を当てて解凍！', '#7dd3fc');
+      this.drawGrimoire();
+    }
+    return n;
+  }
+  // 凍った点を1つ解凍する(アクション側のダメージを与える攻撃1回につき1つ)
+  thawOne() {
+    if (this.frozenPoints.size > 0) {
+      const arr = [...this.frozenPoints];
+      this.frozenPoints.delete(arr[Math.floor(Math.random() * arr.length)]);
+      this.showToast('🧊 点解凍！', '#7dd3fc');
+      this.drawGrimoire();
+      return true;
+    }
+    return false;
+  }
+
+  // ---- お邪魔点 ----
+  // ボスのお邪魔雨・被弾で魔導書に偽の点が落ちる(上限8個)。結ぶと描画が途切れる。クリックで破棄。
+  addJunkPoint(source) {
+    if (!this.active) return false;
+    if (this.junkPoints.length >= 8) return false;
+    let pos = null;
+    for (let t = 0; t < 30 && !pos; t++) {
+      const x = 26 + Math.random() * (GRIMOIRE_W - 52);
+      const y = 26 + Math.random() * (GRIMOIRE_H - 52);
+      const farFromPoints = GRIMOIRE_POINTS.every(pt => Math.hypot(pt.x - x, pt.y - y) >= 46);
+      const farFromJunk = this.junkPoints.every(j => Math.hypot(j.x - x, j.y - y) >= 38);
+      if (farFromPoints && farFromJunk) pos = { x, y };
+    }
+    if (!pos) return false;
+    this.junkPoints.push({ id: ++this.junkSeq, x: pos.x, y: pos.y });
+    this.showToast(source === 'damage'
+      ? '🪨 被弾！魔導書にお邪魔点が落ちた！クリックで破棄！'
+      : '💀 魔導書にお邪魔点が落ちた！クリックで破棄！', '#c084fc');
+    this.drawGrimoire();
+    return true;
+  }
+  addJunkRain() { return this.addJunkPoint('rain'); }
+  addJunkOnDamage() { return this.addJunkPoint('damage'); }
+  discardJunkPoint(id) {
+    const i = this.junkPoints.findIndex(j => j.id === id);
+    if (i < 0) return false;
+    this.junkPoints.splice(i, 1);
+    sfx.play('break');
+    this.showToast('📖 お邪魔点を破棄！', '#fde047');
+    this.drawGrimoire();
+    return true;
+  }
+  // ステージクリア後: 残っているお邪魔点と氷結を掃除する
+  clearAllJunk() {
+    const junkCount = this.junkPoints.length;
+    const frozenCount = this.frozenPoints.size;
+    this.junkPoints = [];
+    this.frozenPoints = new Set();
+    if (junkCount > 0) this.showToast('🧹 お邪魔点' + junkCount + '個をクリア！', '#86efac');
+    else if (frozenCount > 0) this.showToast('🧊 氷結を解除！', '#7dd3fc');
+    if (junkCount > 0 || frozenCount > 0) this.render();
+    return junkCount;
+  }
+
+  // ---- 魔導書(図形描きで憑依) ----
+  isGrimoireActive() { return true; }
+
+  // 魔導書を開いて描画を促す(契約切れ・バリア変化・E/Tab・解放直後)。盤面が光る。
+  promptGrimoire(reason) {
+    this.glowReason = reason || '';
+    this.glowFrames = 360;
+    this.refreshGrimoireUI();
+    return true;
+  }
+  // ボスのバリア色ガイド: 必要な図形の点を薄く表示する(記憶ではなく速さの勝負)
+  setGuide(formId) {
+    this.guideForm = formId;
+    this.promptGrimoire('barrier');
+    this.refreshGrimoireUI();
+  }
+  tickGlow(dtFrames) {
+    if (this.glowFrames > 0) {
+      this.glowFrames -= dtFrames;
+      if (this.glowFrames <= 0) {
+        this.glowFrames = 0;
+        if (this.grimoireCanvas) this.grimoireCanvas.classList.remove('glow');
       }
-      if (window.game) game.syncPauseUI();
-      this.renderBoard();
+    }
+  }
+
+  // 点列から図形を判定する(辺の集合で見るので始点・向きは自由)。成立しなければ0。
+  recognizeTrace(seq) {
+    if (!seq || seq.length < 2) return 0;
+    const edges = new Set();
+    for (let i = 0; i + 1 < seq.length; i++) {
+      const a = seq[i], b = seq[i + 1];
+      if (a === b) continue;
+      edges.add(a < b ? a + '-' + b : b + '-' + a);
+    }
+    const eq = (arr) => edges.size === arr.length && arr.every(e => edges.has(e));
+    if (eq(['0-2', '2-4', '1-4', '1-3', '0-3'])) return 5;          // ☆五芒星
+    if (eq(['1-2', '2-3', '3-4', '1-4'])) return 4;                  // □四角形
+    if (eq(['0-3', '2-3', '0-2'])) return 1;                          // △三角形
+    // ×交差: 中心を通る2本の対角線(4-5-2と1-5-3)。つなぎの辺が1本まで許容。
+    // 中心を踏まない直線的な描き方(4-2と1-3+つなぎ)も成立とする。
+    const spokes = ['4-5', '2-5', '1-5', '3-5'];
+    if (spokes.every(e => edges.has(e)) &&
+        [...edges].every(e => spokes.includes(e) || ['2-3', '1-2', '3-4'].includes(e)) &&
+        edges.size <= 5) return 2;
+    if (eq(['2-4', '2-3', '1-3']) || eq(['2-4', '1-2', '1-3'])) return 2;
+    if (eq(['1-4']) || eq(['2-3'])) return 3;                        // ―直線
+    return 0;
+  }
+
+  // 点列を提出する。成立で憑依、不成立(術式が成立しない)は描画ミスとして数える。
+  submitTrace(seq) {
+    if (!this.active) return { ok: false, reason: 'inactive' };
+    if (seq.some(i => this.frozenPoints.has(i))) {
+      this.shakeGrimoire();
+      this.lastTraceResult = { ok: false, reason: 'frozen' };
+      return this.lastTraceResult;
+    }
+    const formId = this.recognizeTrace(seq);
+    if (!formId) {
+      // 実際に一筆を描いたのに術式が成立しなかったら描画ミス(最終ランク用)
+      if (seq.length >= 2) this.misses++;
+      this.shakeGrimoire();
+      this.lastTraceResult = { ok: false, reason: 'no-match' };
+      return this.lastTraceResult;
+    }
+    const wasPossessed = !!(window.game && game.spiritEntry && game.spiritEntry(formId));
+    if (!window.game || !game.possessSpirit(formId, { viaDraw: true })) {
+      this.shakeGrimoire();
+      this.lastTraceResult = { ok: false, reason: 'locked', formId };
+      return this.lastTraceResult;
+    }
+    // 憑依成功の報酬: その時点で憑依していなかった精霊への憑依で+50点/EXP+2。
+    // 描き直し(契約延長・オーバードライブ)では付与しない(稼ぎ防止)。
+    if (!wasPossessed) {
+      game.score += 50;
+      game.gainExp(2);
+      game.updateHUD(true);
+    }
+    game.shapeDrawCount++;
+    game.lastDrawnForm = formId;
+    this.glowFrames = 0;
+    if (this.guideForm === formId) this.guideForm = 0;
+    this.lastTraceResult = { ok: true, formId };
+    this.refreshGrimoireUI();
+    return this.lastTraceResult;
+  }
+
+  shakeGrimoire() {
+    if (!this.grimoireCanvas) return;
+    this.grimoireCanvas.classList.add('shake');
+    setTimeout(() => { if (this.grimoireCanvas) this.grimoireCanvas.classList.remove('shake'); }, 260);
+  }
+
+  // ドラッグ描画(マウス/タッチ共通)。座標は魔導書の論理座標(300x290)。
+  onGrimoirePointerDown(x, y) {
+    if (!this.active) return false;
+    const junk = this.junkPoints.find(j => Math.hypot(j.x - x, j.y - y) < 26);
+    if (junk) { this.discardJunkPoint(junk.id); return 'junk'; }
+    return this.beginTrace(x, y);
+  }
+  beginTrace(x, y) {
+    if (!this.active) return false;
+    // 魔導書の描画はリアルタイム(アクションは等速のまま)。
+    this.tracing = true;
+    this.traceBroken = false;
+    this.trace = [];
+    this.traceAddPoint(x, y);
+    this.drawGrimoire();
+    return true;
+  }
+  moveTrace(x, y) {
+    if (!this.tracing) return;
+    // お邪魔点を結ぶと描画が途切れる
+    if (this.junkPoints.some(j => Math.hypot(j.x - x, j.y - y) < 22)) {
+      this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
       return;
     }
-
-    this.busy = true;
-    if (window.game) game.syncPauseUI();
-    this.maxChain = Math.max(this.maxChain, combo);
-    this.poppingSet = new Set([...matchedCells, ...adjacentJunk]);
-    sfx.play('match', combo);
-    if (adjacentJunk.size > 0) sfx.play('break');
-    this.renderBoard();
-
-    // パズルごとに異なる時間延長ボーナス（PUZZLE_MODES.timeBonusSec）
-    const styleBonusSec = PUZZLE_MODES[this.mode].timeBonusSec || 0;
-    const msgs = [];
-    for (let col = 0; col < 5; col++) {
-      const cnt = colorCounts[col];
-      if (cnt >= 3) {
-        const baseSec = 12 + (cnt - 3) * 4;
-        const addSec = baseSec + (combo > 1 ? (combo - 1) * 4 : 0) + styleBonusSec;
-        const cInfo = COLORS[col];
-        game.extendColorTime(cInfo.formId, addSec);
-        msgs.push(`${cInfo.icon}${cInfo.name} +${addSec}秒`);
-        // マッチで経験値を得る(3消し+2・4消し+5・5消し+10)
-        game.gainExp(cnt >= 5 ? 10 : cnt >= 4 ? 5 : 2);
-        // 4つ以上同時消し: 数秒間の覚醒状態を付与(4消し10秒・5消し15秒)
-        if (cnt >= 4) {
-          game.awakenColor(cInfo.formId, cnt >= 5 ? 900 : 600);
-          msgs.push(`🔥${cInfo.name}覚醒！`);
-        }
-      }
-    }
-    if (msgs.length) {
-      const firstCol = Object.keys(colorCounts).find(k => colorCounts[k] >= 3);
-      const junkMsg = adjacentJunk.size > 0 ? ` (🪨×${adjacentJunk.size}破壊!)` : '';
-      const toastText = (combo > 1 ? `${combo}連鎖! ` : '') + msgs.join(' / ') + ' 延長！' + junkMsg;
-      this.showToast(toastText, COLORS[firstCol || 0].color);
-      // 連鎖はアクション側にも大きく出す
-      if (combo >= 2 && window.game) {
-        game.addFloatingText(game.player.x - 10, game.player.y - 26, `🔗 ${combo}連鎖！`, '#fde047');
-        game.screenFlash('#fde047', 4);
-      }
-    }
-
-    setTimeout(() => {
-      if (!this.active) { this.busy = false; this.poppingSet = new Set(); return; }
-      matchedCells.forEach(key => {
-        const [r, c] = key.split(',').map(Number);
-        b[r][c] = -2;
-      });
-      adjacentJunk.forEach(key => {
-        const [r, c] = key.split(',').map(Number);
-        b[r][c] = -2;
-      });
-      this.poppingSet = new Set();
-
-      const drops = Array.from({ length: this.N }, () => Array(this.N).fill(0));
-      for (let c = 0; c < this.N; c++) {
-        // 凍ったマスはその場に固定され、他のマスだけがその周りを落ちる
-        const survivors = [];
-        for (let r = this.N - 1; r >= 0; r--) {
-          if (b[r][c] !== -2 && !this.isFrozen(r, c)) survivors.push({ val: b[r][c], oldR: r });
-        }
-        let spawnIdx = 1;
-        let sIdx = 0;
-        for (let r = this.N - 1; r >= 0; r--) {
-          if (this.isFrozen(r, c)) { drops[r][c] = 0; continue; }
-          if (sIdx < survivors.length) {
-            b[r][c] = survivors[sIdx].val;
-            drops[r][c] = r - survivors[sIdx].oldR;
-          } else {
-            b[r][c] = this.pickBalancedColor(b);
-            drops[r][c] = r - (-spawnIdx);
-            spawnIdx++;
-          }
-          sIdx++;
-        }
-      }
-      this.dropMap = drops;
-
-      this.renderBoard();
-      setTimeout(() => this.resolveMatches(combo + 1), 270);
-    }, 230);
+    this.traceAddPoint(x, y);
+    this.drawGrimoire();
   }
-
-  handleCellClick(r, c) {
-    if (!this.active || this.busy) return;
-    if (window.game && game.running) game.setPuzzlePaused(true);
-    const b = this.boards[this.mode];
-
-    if (this.mode === 1) {
-      if (b[r][c] < 0 || this.isFrozen(r, c)) {
-        sfx.play('hit');
-        const cells = document.querySelectorAll('.gem-cell');
-        if (cells[r * 5 + c]) cells[r * 5 + c].classList.add('invalid');
-        return;
-      }
-      if (!this.selected) {
-        this.selected = [r, c];
-        sfx.play('click');
-        this.renderBoard();
-        return;
-      }
-      const [sr, sc] = this.selected;
-      if (sr === r && sc === c) {
-        this.selected = null;
-        this.renderBoard();
-        return;
-      }
-      if (Math.abs(sr - r) + Math.abs(sc - c) === 1) {
-        [b[sr][sc], b[r][c]] = [b[r][c], b[sr][sc]];
-        this.moveCount++;
-        if (this.findMatches(b).matchedCells.size > 0) {
-          this.selected = null;
-          this.resolveMatches(1);
-        } else {
-          [b[sr][sc], b[r][c]] = [b[r][c], b[sr][sc]];
-          this.selected = null;
-          sfx.play('hit');
-          this.renderBoard();
-          const cells = document.querySelectorAll('.gem-cell');
-          if (cells[r * 5 + c]) cells[r * 5 + c].classList.add('invalid');
-        }
-      } else {
-        this.selected = [r, c];
-        sfx.play('click');
-        this.renderBoard();
-      }
-    } else if (this.mode === 2) {
-      if (b[r][c] === -1 || this.isFrozen(r, c)) return;
-      let er = -1, ec = -1;
-      for (let rr = 0; rr < this.N; rr++)
-        for (let cc = 0; cc < this.N; cc++)
-          if (b[rr][cc] === -1) { er = rr; ec = cc; }
-      if (Math.abs(r - er) + Math.abs(c - ec) === 1) {
-        b[er][ec] = b[r][c];
-        b[r][c] = -1;
-        this.moveCount++;
-        sfx.play('click');
-        this.resolveMatches(1);
-      }
-    } else if (this.mode === 5) {
-      if (b[r][c] === JUNK) {
-        sfx.play('hit');
-        const cells = document.querySelectorAll('.gem-cell');
-        if (cells[r * 5 + c]) cells[r * 5 + c].classList.add('invalid');
-        return;
-      }
-      [[0,0],[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
-        const nr = r + dr, nc = c + dc;
-        if (nr >= 0 && nr < this.N && nc >= 0 && nc < this.N && b[nr][nc] >= 0 && !this.isFrozen(nr, nc)) {
-          b[nr][nc] = (b[nr][nc] + 1) % 5;
-        }
-      });
-      this.moveCount++;
-      sfx.play('click');
-      this.resolveMatches(1);
-    }
-  }
-
-  handleRotate2x2(r, c) {
-    if (!this.active || this.busy) return;
-    if ([[r, c], [r + 1, c], [r + 1, c + 1], [r, c + 1]].some(([rr, cc]) => this.isFrozen(rr, cc))) {
-      sfx.play('hit');
-      this.showToast('🧊 凍っているため回せない！', '#7dd3fc');
+  traceAddPoint(x, y) {
+    let best = -1, bestDist = GRIMOIRE_SNAP;
+    GRIMOIRE_POINTS.forEach((pt, i) => {
+      const d = Math.hypot(pt.x - x, pt.y - y);
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    if (best < 0) return;
+    if (this.frozenPoints.has(best)) {
+      this.breakTrace('frozen', '🧊 凍った点は結べない！攻撃を当てて解凍！');
       return;
     }
-    if (window.game && game.running) game.setPuzzlePaused(true);
-    const b = this.boards[3];
-    const tmp = b[r][c];
-    b[r][c] = b[r + 1][c];
-    b[r + 1][c] = b[r + 1][c + 1];
-    b[r + 1][c + 1] = b[r][c + 1];
-    b[r][c + 1] = tmp;
-    this.moveCount++;
-    sfx.play('click');
-    this.resolveMatches(1);
+    if (this.trace[this.trace.length - 1] !== best) this.trace.push(best);
+  }
+  breakTrace(reason, toast) {
+    this.tracing = false;
+    this.traceBroken = true;
+    this.trace = [];
+    this.lastTraceResult = { ok: false, reason };
+    if (toast) this.showToast(toast, '#f87171');
+    this.shakeGrimoire();
+    this.drawGrimoire();
+  }
+  endTrace() {
+    if (this.traceBroken) {
+      this.traceBroken = false;
+      return this.lastTraceResult;
+    }
+    if (!this.tracing) return this.lastTraceResult;
+    this.tracing = false;
+    const seq = this.trace;
+    this.trace = [];
+    const result = this.submitTrace(seq);
+    this.drawGrimoire();
+    return result;
   }
 
-  handleShift(type, idx, dir) {
-    if (!this.active || this.busy) return;
-    const hasFrozen = type === 'row'
-      ? Array.from({ length: this.N }, (_, cc) => this.isFrozen(idx, cc)).some(Boolean)
-      : Array.from({ length: this.N }, (_, rr) => this.isFrozen(rr, idx)).some(Boolean);
-    if (hasFrozen) {
-      sfx.play('hit');
-      this.showToast('🧊 凍っているため動かせない！', '#7dd3fc');
-      return;
+  grimoireDesc() {
+    if (this.guideForm >= 1 && this.guideForm <= 5) {
+      const c = COLORS[this.guideForm - 1];
+      return '🛡 バリアは' + c.icon + c.spirit + '！' + c.shapeName + '(' + c.shape + ')を描いて憑依しよう！';
     }
-    if (window.game && game.running) game.setPuzzlePaused(true);
-    const b = this.boards[4];
-    if (type === 'row') {
-      const row = b[idx];
-      if (dir > 0) row.unshift(row.pop());
-      else row.push(row.shift());
-    } else {
-      if (dir > 0) {
-        const last = b[this.N - 1][idx];
-        for (let r = this.N - 1; r > 0; r--) b[r][idx] = b[r - 1][idx];
-        b[0][idx] = last;
-      } else {
-        const first = b[0][idx];
-        for (let r = 0; r < this.N - 1; r++) b[r][idx] = b[r + 1][idx];
-        b[this.N - 1][idx] = first;
-      }
-    }
-    this.moveCount++;
-    sfx.play('click');
-    this.resolveMatches(1);
+    return '図形を一筆で描いて精霊に憑依！契約15秒・描き直しで延長＋オーバードライブ。最大2柱（Z＝1柱目／X＝2柱目・合体技）。お邪魔点はクリックで破棄。';
+  }
+  refreshGrimoireUI() {
+    if (!this.grimoireCanvas) { this.render(); return; }
+    const titleEl = document.getElementById('puzzleTitle');
+    const descEl = document.getElementById('puzzleDesc');
+    if (titleEl) titleEl.textContent = '📖 魔導書';
+    if (descEl) descEl.textContent = this.grimoireDesc();
+    this.grimoireCanvas.classList.toggle('glow', this.glowFrames > 0);
+    this.drawGrimoire();
   }
 
-  renderBoard() {
-    const container = document.getElementById('puzzleBoard');
-    container.innerHTML = '';
-    const b = this.boards[this.mode];
-    const drops = this.dropMap;
-    this.dropMap = null;
-
-    let er = -1, ec = -1;
-    if (this.mode === 2) {
-      for (let r = 0; r < this.N; r++)
-        for (let c = 0; c < this.N; c++)
-          if (b[r][c] === -1) { er = r; ec = c; }
+  drawGrimoire() {
+    const canvas = this.grimoireCanvas;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (ctx.clearRect) ctx.clearRect(0, 0, GRIMOIRE_W, GRIMOIRE_H);
+    // ガイド(必要な図形を薄く表示)
+    if (this.guideForm >= 1 && this.guideForm <= 5) {
+      const c = COLORS[this.guideForm - 1];
+      const seq = SHAPE_TRACES[this.guideForm];
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = c.color;
+      ctx.lineWidth = 5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      seq.forEach((pi, i) => {
+        const pt = GRIMOIRE_POINTS[pi];
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+      ctx.restore();
     }
-
-    const buildGrid = () => {
-      const wrap = document.createElement('div');
-      wrap.className = 'grid-container';
-      const grid = document.createElement('div');
-      grid.className = 'gem-grid';
-
-      for (let r = 0; r < this.N; r++) {
-        for (let c = 0; c < this.N; c++) {
-          const val = b[r][c];
-          const cell = document.createElement('div');
-          const dropRows = drops ? drops[r][c] : 0;
-          const isPop = this.poppingSet.has(`${r},${c}`);
-
-          if (val === -1) {
-            cell.className = 'gem-cell empty-slot';
-          } else if (val === JUNK) {
-            const isMov = this.mode === 2 && Math.abs(r - er) + Math.abs(c - ec) === 1;
-            cell.className = 'gem-cell junk-block'
-              + (isMov ? ' junk-movable movable' : '')
-              + (isPop ? ' popping' : '')
-              + (dropRows > 0 ? ' dropping' : '');
-            if (dropRows > 0) cell.style.setProperty('--drop-y', `${-dropRows * 53}px`);
-            cell.textContent = '🪨';
-            cell.title = 'お邪魔ブロック：隣で3つ揃えると砕けます';
-            cell.onclick = () => this.handleCellClick(r, c);
-          } else {
-            const isSel = this.selected && this.selected[0] === r && this.selected[1] === c;
-            const isMov = this.mode === 2 && Math.abs(r - er) + Math.abs(c - ec) === 1;
-            const isFrz = this.isFrozen(r, c);
-            cell.className = `gem-cell gem-${val}`
-              + (isSel ? ' selected' : '')
-              + (isMov ? ' movable' : '')
-              + (isPop ? ' popping' : '')
-              + (isFrz ? ' frozen' : '')
-              + (dropRows > 0 ? ' dropping' : '');
-            if (dropRows > 0) cell.style.setProperty('--drop-y', `${-dropRows * 53}px`);
-            cell.textContent = COLORS[val].icon;
-            if (isFrz) cell.title = '凍結中：アクションの攻撃を当てて解凍！';
-            cell.onclick = () => this.handleCellClick(r, c);
-          }
-          grid.appendChild(cell);
-        }
+    // 描画中の線
+    if (this.trace.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      this.trace.forEach((pi, i) => {
+        const pt = GRIMOIRE_POINTS[pi];
+        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.stroke();
+      ctx.restore();
+    }
+    // お邪魔点(偽の点)
+    this.junkPoints.forEach(j => {
+      ctx.save();
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.arc(j.x, j.y, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(j.x - 6, j.y - 6); ctx.lineTo(j.x + 6, j.y + 6);
+      ctx.moveTo(j.x + 6, j.y - 6); ctx.lineTo(j.x - 6, j.y + 6);
+      ctx.stroke();
+      ctx.restore();
+    });
+    // 光の点
+    GRIMOIRE_POINTS.forEach((pt, i) => {
+      const frozen = this.frozenPoints.has(i);
+      const inTrace = this.trace.includes(i);
+      const inGuide = this.guideForm >= 1 && SHAPE_TRACES[this.guideForm].includes(i);
+      ctx.save();
+      if (inGuide) {
+        ctx.strokeStyle = COLORS[this.guideForm - 1].color;
+        ctx.globalAlpha = 0.8;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 16, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
       }
-      wrap.appendChild(grid);
-
-      if (this.mode === 3) {
-        const handles = document.createElement('div');
-        handles.className = 'rot-handles';
-        for (let r = 0; r < this.N - 1; r++) {
-          for (let c = 0; c < this.N - 1; c++) {
-            const btn = document.createElement('button');
-            btn.className = 'rot-btn';
-            btn.textContent = '↻';
-            btn.style.left = `${(c + 1) * 48 + c * 5 + 2.5}px`;
-            btn.style.top = `${(r + 1) * 48 + r * 5 + 2.5}px`;
-            btn.onclick = (e) => { e.stopPropagation(); this.handleRotate2x2(r, c); btn.blur(); };
-            handles.appendChild(btn);
-          }
-        }
-        wrap.appendChild(handles);
+      ctx.fillStyle = frozen ? '#7dd3fc' : inTrace ? '#fde047' : '#e2e8f0';
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, i === 5 ? 8 : 10, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = frozen ? '#0369a1' : '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, i === 5 ? 8 : 10, 0, Math.PI * 2); ctx.stroke();
+      if (frozen) {
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = 'bold 13px sans-serif';
+        ctx.fillText('❄', pt.x - 7, pt.y - 12);
       }
-      return wrap;
+      ctx.restore();
+    });
+  }
+
+  renderGrimoire(titleEl, descEl, boardEl) {
+    if (titleEl) titleEl.textContent = '📖 魔導書';
+    if (descEl) descEl.textContent = this.grimoireDesc();
+    const wrap = document.createElement('div');
+    wrap.className = 'grimoire-wrap';
+    const canvas = document.createElement('canvas');
+    canvas.className = 'grimoire-canvas' + (this.glowFrames > 0 ? ' glow' : '');
+    canvas.width = GRIMOIRE_W;
+    canvas.height = GRIMOIRE_H;
+    const toLocal = (e) => {
+      const rect = (typeof canvas.getBoundingClientRect === 'function') ? canvas.getBoundingClientRect() : null;
+      if (!rect || !rect.width) return { x: e.clientX, y: e.clientY };
+      return {
+        x: (e.clientX - rect.left) * GRIMOIRE_W / rect.width,
+        y: (e.clientY - rect.top) * GRIMOIRE_H / rect.height
+      };
     };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.preventDefault) e.preventDefault();
+      const pt = toLocal(e);
+      this.onGrimoirePointerDown(pt.x, pt.y);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      const pt = toLocal(e);
+      this.moveTrace(pt.x, pt.y);
+    });
+    canvas.addEventListener('pointerup', () => this.endTrace());
+    canvas.addEventListener('pointerleave', () => { if (this.tracing) this.endTrace(); });
+    wrap.appendChild(canvas);
+    // 図形対応表(未解放は🔒)
+    const shapes = document.createElement('div');
+    shapes.className = 'grimoire-shapes';
+    COLORS.forEach(c => {
+      const released = window.game && game.releasedForms.has(c.formId);
+      const el = document.createElement('span');
+      el.className = 'grimoire-shape' + (released ? '' : ' locked');
+      el.textContent = released ? (c.shape + ' ' + c.icon + c.spirit) : (c.shape + ' 🔒？？？');
+      if (released) el.style.color = c.color;
+      shapes.appendChild(el);
+    });
+    wrap.appendChild(shapes);
+    boardEl.appendChild(wrap);
+    this.grimoireCanvas = canvas;
+    this.drawGrimoire();
+  }
 
-    if (this.mode === 4) {
-      const layout = document.createElement('div');
-      layout.className = 'shift-layout';
-
-      layout.appendChild(document.createElement('div'));
-      const topArr = document.createElement('div');
-      topArr.className = 'shift-arrows-h';
-      for (let c = 0; c < 5; c++) {
-        const bUp = document.createElement('button');
-        bUp.className = 'arr-btn'; bUp.textContent = '▲';
-        bUp.onclick = () => { this.handleShift('col', c, -1); bUp.blur(); };
-        topArr.appendChild(bUp);
-      }
-      layout.appendChild(topArr);
-      layout.appendChild(document.createElement('div'));
-
-      const leftArr = document.createElement('div');
-      leftArr.className = 'shift-arrows-v';
-      for (let r = 0; r < 5; r++) {
-        const bL = document.createElement('button');
-        bL.className = 'arr-btn'; bL.textContent = '◀';
-        bL.onclick = () => { this.handleShift('row', r, -1); bL.blur(); };
-        leftArr.appendChild(bL);
-      }
-      layout.appendChild(leftArr);
-
-      layout.appendChild(buildGrid());
-
-      const rightArr = document.createElement('div');
-      rightArr.className = 'shift-arrows-v';
-      for (let r = 0; r < 5; r++) {
-        const bR = document.createElement('button');
-        bR.className = 'arr-btn'; bR.textContent = '▶';
-        bR.onclick = () => { this.handleShift('row', r, 1); bR.blur(); };
-        rightArr.appendChild(bR);
-      }
-      layout.appendChild(rightArr);
-
-      layout.appendChild(document.createElement('div'));
-      const botArr = document.createElement('div');
-      botArr.className = 'shift-arrows-h';
-      for (let c = 0; c < 5; c++) {
-        const bDn = document.createElement('button');
-        bDn.className = 'arr-btn'; bDn.textContent = '▼';
-        bDn.onclick = () => { this.handleShift('col', c, 1); bDn.blur(); };
-        botArr.appendChild(bDn);
-      }
-      layout.appendChild(botArr);
-      layout.appendChild(document.createElement('div'));
-
-      container.appendChild(layout);
-    } else {
-      container.appendChild(buildGrid());
-    }
+  // ---- 描画(右パネルは常時魔導書) ----
+  render() {
+    const titleEl = document.getElementById('puzzleTitle');
+    const descEl = document.getElementById('puzzleDesc');
+    const boardEl = document.getElementById('puzzleBoard');
+    if (!boardEl) return;
+    boardEl.innerHTML = '';
+    this.renderGrimoire(titleEl, descEl, boardEl);
   }
 }
 
-/* =========================================================
-   4. STAGE MAPS - WITH MULTI-ACTION SECRET ROUTES
-   ========================================================= */
-/*
-  * : Rare Gem (+200 pts) inside secret routes
-  + : Heart Pickup (HP +2) inside secret routes
-  ? : Secret Route Hint Sign (multi-action combo clue)
-*/
 const STAGES = [
-  {
-    name: 'STAGE 1: 5色の試練',
-    secretHint: '✨秘密ルート: 💧青で大上昇 → 空中で🔥赤突進 → 🌑紫影潜り！',
+{
+    name: 'STAGE 1: フレアの試練',
+    secretHint: '✨秘密ルート: 🔥赤の突進で壁を壊して進もう！',
     map: [
       '##############################################################################################',
-      '#          P           M     R              R             P                   P       M   #',
-      '#          P           M     R              R             P                   P       M   #',
-      '#          P           M     R              R  *  *  *  + P  *                P       M   #',
-      '#          P           M     R            ? R             P                   P       M   #',
-      '#          P           M     R              ########################            P       M   #',
-      '#          P           M     R     B  #####   ###   G                         P       M   #',
-      '#    o     P     o     M     R      ########   T#   G                         P       M   #',
-      '#   ===    P    ===    M     R      #         ###   G #################       P       M   #',
-      '#          P           M     R      #       F       G #               Y       P  o    M   #',
-      '# @        P  E     E  M     R  o   #   E  ===      G #         C     Y       P === K M X #',
-      '######################################################SSSSSS##########Y#######################',
-      '##############################################################################################'
+      '#          R           M     R              R             R                   R R     M   #',
+      '#          R           M     R              R             R                   R R     M   #',
+      '#          R           M     R              R             R                   R R     M   #',
+      '#          R           M     R              R             R                   R R     M   #',
+      '#          R           M     R                                                R R       M   #',
+      '#          R           M     R                                                R R     M   #',
+      '#          R           M     R                                                R R     M   #',
+      '#          R           M     R                                                R R     M   #',
+      '#    o     R     o     M     R            ? F* *  * +  *                      R Ro    M   #',
+      '# @ ===    R  E === E  M     R  o   #   E  #####      #   R                   R === K M X #',
+      '##############################################################################################',
+      '##############################################################################################',
     ]
   },
   {
-    name: 'STAGE 2: 天空の要塞',
-    secretHint: '✨秘密ルート: ⚡黄で電流に立ち → 💧青で縦穴急上昇 → 🍀緑で的撃ち！',
+    name: 'STAGE 2: ソラの試練',
+    secretHint: '✨秘密ルート: 💧青で大上昇 → 🔥赤突進！',
     map: [
       '############################################################################################',
-      '#              M            G         R              ###    G                   M          #',
-      '#              M            G         R               T#    G  *   *   *   +    M          #',
-      '#              M     ###    G         R              ###    G                   M   B   X  #',
-      '#              M      T#    G         R           ?         G                   M  #########',
-      '#              M     ###    G         R         #######  #######################M  #       #',
-      '#      B   o   M            G   o     R         #      ==   #                P  M  #       #',
-      '#     #######  M       =    G  ===    R   H     #           #                P  M  #       #',
-      '#     #        M   F        G         R         #  ##########                P  M  #       #',
-      '#     #     K  M            G         R         #          C  Y       W      P  M  #       #',
-      '#  @  #   #####M   E   =    G         R    E    #          #  Y   o  ###  E  P  M  #       #',
-      '###############M############G#########R##########SSSSSS#######Y#################M###########',
-      '############################################################################################'
+      '#              M                      R              ###                        M          #',
+      '#              M                      R                #       *   *   *   +    M          #',
+      '#              M     ###              R              ###                        M   B   X  #',
+      '#              M       #              R           ?                             M  #########',
+      '#              M     ###              R         #######  ### ###################M  #       #',
+      '#      B   o   M                o     R         #      ==                       M  #       #',
+      '#     #######  M       =       ===    R   H     #                               M  #       #',
+      '#     #        M   F                  R         #  #########                    M  #       #',
+      '#     #     K  M                      R         #                     W         M  #       #',
+      '#  @  #   #####M   E   =              R    E    #          #      o  ###  E     M  #       #',
+      '###############M######################R#########################################M###########',
+      '############################################################################################',
     ]
   },
   {
-    name: 'STAGE 3: 終焉のコア',
-    secretHint: '✨秘密ルート: 💧青で飛び → 🌑紫影潜り → ⚡黄放電 → 🔥赤突進！',
+    name: 'STAGE 3: リーフの試練',
+    secretHint: '✨秘密ルート: 💧青で飛び → 🍀緑で的撃ち → 🔥赤突進！',
     map: [
       '##################################################################################################',
-      '#            R           P               M     G  P                   Y       R          M       #',
-      '#            R           P               M     G  P                   Y       R          M       #',
-      '#            R           P        ###    M     G  P  *  *  *  *  +    Y       R          M       #',
-      '#            R           P         T#    M     G  P          C        Y       R          M       #',
-      '#            R           P   B  o ###    M     G  ######SSSSSS#################          M       #',
-      '#            R           P  ######   =   M     G     ?                           F       M       #',
-      '#     o      R     F     P  #            M     G   ###################  R                M    X  #',
-      '#    ===     R           P  #     K      M     G   #                 #  R                M   ### #',
-      '#            R     E     P  #   #####  F M     G   #          C  Y   #  R           W    M       #',
-      '#  @         R    ###    P  #          H M     G   #          #  Y   #  R       o  ### E M   o   #',
-      '#############R###########################M#####G####SSSSSS#######Y###R##R################M########',
+      '#            R                           M     G                              R          M       #',
+      '#            R                           M     G                              R          M       #',
+      '#            R                    ...    M     G     *  *  *  *               R          M       #',
+      '#            R                     T#    M     G                              R          M       #',
+      '#            R               B  o ###    M     G  #############################          M       #',
+      '#            R              ######   =   M     G     ?                           F       M       #',
+      '#     o      R     F        #            M     G   ############## ####  R                M    X  #',
+      '#    ===     R              #     K      M     G   #                 #  R                M   ### #',
+      '#            R     E        #   #####  F M     G   #                 #  R           W    M       #',
+      '#  @         R    ###       #          H M     G   #          #      #  R       o  ### E M   o   #',
+      '#############R###########################M#####G#####################R##R################M########',
       '##################################################################################################',
-    ]},
+    ]
+  },
   {
     name: 'STAGE 4: 最終の試練',
     secretHint: '✨秘密ルート: 🌑紫影潜り → 💧青で大上昇 → 🍀緑で的撃ち → ⚡黄放電！',
     map: [
       '################################################################################################',
-      '            P         M         R         G           Y         P         M         R           ',
-      '            P         M         R         G           Y         P         M         R           ',
-      '            P         M         R         G           Y         P         M         R           ',
-      '            P         M         R         G           Y         P         M         R           ',
-      '            P         M         R         G           Y         P         M         R           ',
-      '            P         M   **    R         G        +  Y         P   oo    M         R           ',
-      '            P  oo     M  ====   R         G      **   Y  ? + B  P  ====   M    +    R           ',
-      '            P ====    M      F  R         G           Y  =====  P      F  M         R           ',
-      '            P         M  F      R  o      G           Y         P  F      M     o   R   o  +  o ',
-      '   @  o oE  P   K  E  M         R H E T   G  C E      Y   W  K  P    E    M   W  K  R    Q  X   ',
+      '            P         M         R         G           Y         P         M         R',
+      '            P         M         R         G           Y         P         M         R',
+      '            P         M         R         G           Y         P         M         R',
+      '            P         M         R         G           Y         P         M         R',
+      '            P         M         R         G           Y         P         M         R',
+      '            P         M   **    R         G        +  Y         P   oo    M         R',
+      '            P  oo     M  ====   R         G      **   Y  ? + B  P  ====   M    +    R',
+      '            P ====    M      F  R         G           Y  =====  P      F  M         R',
+      '            P         M  F      R  o      G           Y         P  F      M     o   R   o  +  o',
+      '   @  o oE  P   K  E  M         R H E T   G  C E      Y   W  K  P    E    M   W  K  R    Q  X',
       '######################M#########R#########G#####SSSSSSY###################M##SSSSSS#R###########',
       '################################################################################################',
-    ]}
+    ]
+  },
 ];
 
-/* =========================================================
-   5. ACTION GAME ENGINE (TIMED ABILITY & SECRET COMBOS)
-   ========================================================= */
-const MAX_FORM_FRAMES = 60 * 30;
+const TUTORIAL_STEPS = [
+  '① A・D（←→）で右に進んでみよう！',
+  '② Spaceでジャンプしてみよう！',
+  '③ 魔導書に△三角形を描いてフレアに憑依しよう！',
+  '④ Zでダッシュ！',
+  '⑤ 赤の壁は🔥突進で突破しよう！'
+];
 
 class ActionGame {
   constructor() {
@@ -1873,13 +1496,16 @@ class ActionGame {
     this.boss = null;
     this.enemyShots = [];
     this.running = false;
-    this.puzzlePaused = false;
-    // パズル操作中はスロー再生: 5フレームに1回だけ世界を進める(0.2倍速)
-    this.slowAcc = 0;
-    this.slowEvery = 5;
-    this.puzzleStyle = 1;
-    this.keys = { left: false, right: false, jump: false, action: false };
-    this.prevKeys = { jump: false, action: false };
+    // 解放済み精霊のformId(1回のプレイの中だけ。タイトルに戻ると最初から)
+    this.releasedForms = new Set();
+    this.discoveredForms = {};
+    this.discoveredExtra = { awaken: false, freeze: false, boss: false };
+    // 段階チュートリアル(ステージ1の最初だけ。1回のプレイの中だけ)
+    this.tutorial = { active: false, step: 0, done: false, drawBaseline: 0 };
+    this.keys = { left: false, right: false, jump: false, action: false, action2: false };
+    this.prevKeys = { jump: false, action: false, action2: false };
+    this.shapeDrawCount = 0;   // 魔導書で図形を成立させた総数(チュートリアル用)
+    this.lastDrawnForm = 0;
     this._lastFormBadgeText = '';
 
     this.particles = [];
@@ -1900,57 +1526,27 @@ class ActionGame {
     requestAnimationFrame(() => this.loop());
   }
 
-  setPuzzlePaused(paused) {
-    if (!this.running) paused = false;
-    // 連鎖中でも解除できる(連鎖は実時間のsetTimeoutで進むので解除しても壊れない)
-    this.puzzlePaused = paused;
-    if (paused) this.slowAcc = 0;
-    this.syncPauseUI();
-  }
-
-  togglePuzzlePause() {
+  // 精霊を集める(E/Tab・ボタン): 魔導書を開いて盤面を光らせ、描画を促す
+  gatherSpirits() {
     if (!this.running) return;
-    this.setPuzzlePaused(!this.puzzlePaused);
-  }
-
-  syncPauseUI() {
-    const overlay = document.getElementById('pauseOverlay');
-    const btnCanvas = document.getElementById('btnResumeCanvas');
-    const btnPuzzle = document.getElementById('btnResumePuzzle');
-    const showPause = this.running && this.puzzlePaused;
-
-    if (overlay) overlay.classList.toggle('hidden', !showPause);
-    if (btnCanvas) {
-      // 連鎖中でも解除ボタンは有効(押せば通常速度に戻る)
-      btnCanvas.disabled = false;
-      btnCanvas.textContent = '▶ スローを解除（通常速度へ）';
-    }
-    if (btnPuzzle) {
-      btnPuzzle.disabled = !this.running;
-      btnPuzzle.classList.toggle('paused-state', showPause);
-      if (!this.running) {
-        btnPuzzle.textContent = '🐢 スローにしてパズル';
-      } else if (showPause) {
-        btnPuzzle.textContent = '▶ パズル終了（通常速度へ）';
-      } else {
-        btnPuzzle.textContent = '🐢 スローにしてパズル';
-      }
-    }
+    if (window.puzzles) puzzles.promptGrimoire('key');
   }
 
   bindInputs() {
     window.addEventListener('keydown', (e) => {
-      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Tab'].includes(e.code)) {
         e.preventDefault();
       }
       sfx.init();
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = true;
       if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') this.keys.jump = true;
+      // Z=1柱目のアクション、X/K=2柱目のアクション(特定ペアは合体技)。形態切替は図形描きだけ。
       if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = true;
-
-      if (this.running && e.code >= 'Digit1' && e.code <= 'Digit5') {
-        this.switchForm(Number(e.code.replace('Digit', '')));
+      if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = true;
+      // E/Tab=精霊を集める(魔導書を開いて盤面を光らせる)
+      if (this.running && (e.code === 'KeyE' || e.code === 'Tab') && window.puzzles) {
+        puzzles.promptGrimoire('key');
       }
     });
     window.addEventListener('keyup', (e) => {
@@ -1958,6 +1554,7 @@ class ActionGame {
       if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;
       if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') this.keys.jump = false;
       if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = false;
+      if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = false;
     });
 
     document.querySelectorAll('.touch-btn').forEach(btn => {
@@ -1970,13 +1567,6 @@ class ActionGame {
       btn.addEventListener('pointercancel', up);
     });
 
-    const boardStage = document.querySelector('.board-stage');
-    if (boardStage) {
-      boardStage.addEventListener('pointerdown', () => {
-        if (this.running && !this.puzzlePaused) this.setPuzzlePaused(true);
-      });
-    }
-
     document.getElementById('overlayBtn').onclick = () => {
       sfx.init();
       document.getElementById('overlayBanner').classList.add('hidden');
@@ -1986,15 +1576,21 @@ class ActionGame {
           this.score = 0;
           this.stageScores = Array(STAGES.length).fill(0);
           this.playFrames = 0;
-          if (window.puzzles) { puzzles.maxChain = 0; puzzles.moveCount = 0; }
+          this.releasedForms = new Set();
+          this.discoveredForms = {};
+          this.discoveredExtra = { awaken: false, freeze: false, boss: false };
+          if (window.puzzles) puzzles.resetProgress();
         }
         this.loadStage((this.stageIndex + 1) % STAGES.length, false);
       } else if (this.gameOver) {
         this.retryStage();
       }
+      // ステージ到達で精霊を自動解放する(タイトルからの開始時はここでフレア解放)
+      this.releaseStageSpirits(this.stageIndex);
       this.running = true;
-      this.setPuzzlePaused(false);
       if (window.puzzles) puzzles.setActive(true);
+      // ステージ1の最初だけ段階チュートリアルを始める
+      if (this.stageIndex === 0) this.startTutorial();
     };
 
     document.getElementById('overlayBtnTitle').onclick = () => {
@@ -2019,19 +1615,35 @@ class ActionGame {
   }
 
   loadStage(idx, showTitle = false) {
-    // 次のステージへ進むときは、前ステージ終了時のHPと能力時間を引き継ぐ
+    // 次のステージへ進むときは、前ステージ終了時のHPと解放済み精霊を引き継ぐ
     // (リトライ=同じステージ、最初から=showTitle のときはリセットする)
     const prevPlayer = this.player;
     const carryOver = !showTitle && !!prevPlayer && idx !== this.stageIndex;
     this.stageIndex = idx;
+    // 段階的解放: タイトルに戻ると最初から(精霊は未解放)。
+    // ステージが進むと精霊が増える(STAGE1:🔥 / STAGE2:+💧 / STAGE3:+🍀 / STAGE4:+⚡🌑)。
+    // リトライ(同じステージ)は解放状態をそのままにする。
+    if (showTitle) {
+      this.releasedForms = new Set();
+      this.discoveredForms = {};
+      this.discoveredExtra = { awaken: false, freeze: false, boss: false };
+      // タイトルに戻るとチュートリアルも最初から
+      this.tutorial = { active: false, step: 0, done: false, drawBaseline: 0 };
+      const tb = document.getElementById('tutorialBar');
+      if (tb) tb.classList.add('hidden');
+    } else {
+      // ステージ1を離れたらチュートリアルは終わり(黙って閉じる)
+      if (idx !== 0) this.finishTutorial(false);
+      // 以前のステージで解放した精霊は、そのまま使える(直接ジャンプしたときも)
+      this.ensureReleasedUpTo(idx);
+    }
     this.stageCleared = false;
     this.gameOver = false;
-    this.puzzlePaused = false;
     if (showTitle) {
       this.score = 0;
       this.stageScores = Array(STAGES.length).fill(0);
       this.playFrames = 0;
-      if (window.puzzles) { puzzles.maxChain = 0; puzzles.moveCount = 0; }
+      if (window.puzzles) puzzles.resetProgress();
     }
     if (carryOver) {
       // 次のステージへ進むときはスコアを0からスタートする(各ステージの得点はstageScoresに残る)
@@ -2130,12 +1742,15 @@ class ActionGame {
       airSkyGrace: false,
       hp: carryOver ? Math.min(prevPlayer.hp, this.getMaxHp()) : this.getMaxHp(), maxHp: this.getMaxHp(),
       invuln: 0,
-      form: 0,
-      timers: carryOver ? { ...prevPlayer.timers } : { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
+      form: 0,        // 1柱目に憑依中の精霊formId(0=なし)。spirits[0]と同期する
+      form2: 0,       // 2柱目に憑依中の精霊formId(0=なし)。spirits[1]と同期する
+      spirits: [],    // 憑依中の精霊 [{formId, contract, overdrive}](最大2柱・古い順)
       awaken: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
       actionCd: 0,
       dashTimer: 0,
       dashPower: 1,
+      dashPhase: null,  // 合体技ダッシュの種類('shadow'|'thunder'|null)
+      dashForm: 0,
       diveTimer: 0,
       shadowTimer: 0,
       coyoteTimer: 0,
@@ -2150,12 +1765,12 @@ class ActionGame {
 
     if (showTitle) {
       this.running = false;
-      if (window.puzzles) puzzles.setActive(false);
+      if (window.puzzles) { puzzles.resetForStage(0); puzzles.setActive(false); }
       document.getElementById('overlayTitle').textContent = 'PUZZLE SHIFT KNIGHT';
       const best = this.loadHighScore();
       document.getElementById('overlayDesc').innerHTML =
-        'パズルで同じ色を3つ揃えると、その色の<b>特殊アクションと強化された動きが使える時間が延長</b>されます！<br>' +
-        'さらに<b>複数のアクションを組み合わせる「上空の隠しルート（💎）」</b>も各ステージに存在します！' +
+        'ステージごとに精霊が解放！魔導書に図形を描いて憑依（契約15秒・最大2柱）し、その力でギミックを突破してゴールを目指そう！<br>' +
+        '△フレア ×ソラ ―リーフ □ボルト ☆シェイド／Z＝1柱目・X＝2柱目（合体技）・E/Tab＝精霊を集める<br>' +
         (best
           ? `<br>🏆 ハイスコア: <b style="color:#fde047">${best.score} pts</b> (ランク ${best.rank})`
           : '') +
@@ -2169,46 +1784,64 @@ class ActionGame {
     } else {
       this.running = true;
       if (window.puzzles) {
-        puzzles.resetAllBoards();
+        puzzles.resetForStage(idx);
         puzzles.setActive(true);
       }
+      // ステージ到達でそのステージの精霊を自動解放する(報酬は1柱につき1回だけ)
+      this.releaseStageSpirits(idx);
       document.getElementById('overlayBanner').classList.add('hidden');
     }
-    this.syncPauseUI();
   }
 
-  onPuzzleStyleChanged(modeId) {
-    this.puzzleStyle = modeId;
-    if (this.player) {
-      const pm = PUZZLE_MODES[modeId];
-      this.addFloatingText(this.player.x, this.player.y - 16, `${pm.styleName}に変更!`, '#7dd3fc');
-    }
+  // 精霊を解放する(ステージ到達時)。解放報酬は1柱につき1回だけ。
+  // 新しく解放したらtrue、すでに解放済みならfalse(報酬なし)。
+  releaseSpirit(formId) {
+    if (this.releasedForms.has(formId)) return false;
+    this.releasedForms.add(formId);
+    this.discoveredForms[formId] = true;
+    const c = COLORS[formId - 1];
+    if (this.player) this.addFloatingText(this.player.x, this.player.y - 20, `✨ ${c.spirit}解放！${c.icon}${c.name}の力！`, '#fde047');
+    // 解放報酬: スコア+500 / EXP+50
+    this.score += 500;
+    this.gainExp(50);
+    this.updateLegend();
     this.updateHUD(true);
+    this.renderFormBar();
+    return true;
   }
 
-  extendColorTime(formId, addSeconds) {
-    const p = this.player;
-    const prev = p.timers[formId];
-    const wasForm = p.form;
-    p.timers[formId] = Math.min(MAX_FORM_FRAMES, prev + addSeconds * 60);
-    p.form = formId;
-    p.shadowTimer = 0;
-    this.pushOutOfSolid();
-    p.airSkyGrace = false;
-    if (formId === 2 && !p.onGround) {
-      p.jumpsLeft = Math.max(p.jumpsLeft, 2);
-    }
-
-    const cInfo = COLORS[formId - 1];
-    this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, cInfo.color, 20);
-    // 別の色に変身した瞬間はリングが広がる
-    if (wasForm !== formId) this.spawnRing(p.x + p.w / 2, p.y + p.h / 2, cInfo.color, 20, 3.2);
-    this.addFloatingText(p.x - 10, p.y - 16, `${cInfo.icon}${cInfo.name} +${addSeconds}秒!`, cInfo.color);
+  // ステージ到達でそのステージの精霊を自動解放する。
+  // 新しく解放した精霊がいたら、最初の1柱に自動憑依+10秒オーバードライブし、魔導書が光る。
+  // (STAGE 4はボルトを自動憑依し、シェイドは描いて憑依する)
+  releaseStageSpirits(idx) {
+    const newly = (STAGE_SPIRITS[idx] || []).filter(fid => this.releaseSpirit(fid));
+    if (newly.length === 0) return newly;
+    const names = newly.map(fid => COLORS[fid - 1].spirit).join('と');
+    if (window.puzzles) puzzles.showToast(`✨ ${names}解放！`, '#fde047');
+    sfx.play('win');
+    const first = newly[0];
+    this.awakenColor(first, 600);
+    this.possessSpirit(first, { contract: 600, overdrive: true, quiet: true });
+    if (window.puzzles) puzzles.promptGrimoire('release');
     this.renderFormBar();
     this.updateHUD(true);
+    return newly;
   }
 
-  // 解凍: アクション側の攻撃が1回当たるごとに凍ったマスが1つ解ける
+  // 指定ステージより前のステージで解放される精霊を、黙って解放済みにする
+  // (ステージセレクトで直接ジャンプしたときも、その時点までの形態が使えるようにするため)
+  ensureReleasedUpTo(stageIndex) {
+    for (let s = 0; s < stageIndex; s++) {
+      for (const spirit of STAGE_SPIRITS[s]) {
+        if (!this.releasedForms.has(spirit)) {
+          this.releasedForms.add(spirit);
+          this.discoveredForms[spirit] = true;
+        }
+      }
+    }
+  }
+
+  // 解凍: アクション側の攻撃が1回当たるごとに凍った点が1つ解ける
   thawFrozenCell() {
     if (window.puzzles) puzzles.thawOne();
   }
@@ -2216,8 +1849,11 @@ class ActionGame {
   // 覚醒: 指定色のアクションを数秒間強化する
   awakenColor(formId, frames) {
     const p = this.player;
+    if (!this.discoveredExtra.awaken) this.discoveredExtra.awaken = true;
     const isNew = p.awaken[formId] <= 0;
     p.awaken[formId] = Math.max(p.awaken[formId], frames);
+    const entry = this.spiritEntry(formId);
+    if (entry) entry.overdrive = true;
     const cInfo = COLORS[formId - 1];
     this.addFloatingText(p.x - 10, p.y - 26, `🔥 ${cInfo.icon}${cInfo.name} 覚醒！`, '#fde047');
     this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#fde047', 18);
@@ -2230,26 +1866,128 @@ class ActionGame {
     this.renderFormBar();
   }
 
-  switchForm(formId) {
-    if (!this.running) return;
+  // ---- 憑依(図形描きで形態になる。契約15秒・最大2柱) ----
+  spiritEntry(formId) {
+    return this.player && this.player.spirits
+      ? this.player.spirits.find(sp => sp.formId === formId) : undefined;
+  }
+  hasSpirit(formId) {
     const p = this.player;
-    if (p.timers[formId] <= 0) {
-      const cInfo = COLORS[formId - 1];
-      this.addFloatingText(p.x, p.y - 10, `${cInfo.icon}を3つ揃えて時間をチャージしよう!`, cInfo.color);
-      return;
+    if (!p) return false;
+    if (p.spirits && p.spirits.length > 0) return p.spirits.some(sp => sp.formId === formId);
+    return p.form === formId;
+  }
+  syncPossession() {
+    const p = this.player;
+    p.form = p.spirits[0] ? p.spirits[0].formId : 0;
+    p.form2 = p.spirits[1] ? p.spirits[1].formId : 0;
+    if (this.hasSpirit(2) && !p.onGround) p.jumpsLeft = Math.max(p.jumpsLeft, 2);
+  }
+  // 精霊が離れるときの後始末(契約切れ・3柱目で押し出されたとき)
+  onSpiritLeave(formId) {
+    const p = this.player;
+    p.awaken[formId] = 0;
+    if (formId === 5 && p.shadowTimer > 0) {
+      p.shadowTimer = 0;
+      this.pushOutOfSolid();
     }
-    p.form = formId;
-    p.shadowTimer = 0;
-    this.pushOutOfSolid();
-    if (formId === 2 && !p.onGround) {
-      p.jumpsLeft = Math.max(p.jumpsLeft, 2);
-    }
-    sfx.play('click');
+  }
+  removeSpirit(formId, reason) {
+    const p = this.player;
+    const i = p.spirits.findIndex(sp => sp.formId === formId);
+    if (i < 0) return false;
+    p.spirits.splice(i, 1);
+    this.onSpiritLeave(formId);
+    this.syncPossession();
     const cInfo = COLORS[formId - 1];
+    if (reason === 'expire') {
+      this.addFloatingText(p.x - 20, p.y - 14, `⌛ ${cInfo.spirit}との契約が切れた！`, '#94a3b8');
+      // 契約が切れたら魔導書が開いて描画を促す
+      if (window.puzzles) puzzles.promptGrimoire('contract');
+    }
+    this.renderFormBar();
+    this.updateHUD(true);
+    return true;
+  }
+  // 図形が成立したとき・解放直後に呼ばれる。憑依中の精霊を描き直すと契約延長+オーバードライブ。
+  possessSpirit(formId, opts = {}) {
+    const p = this.player;
+    if (!p) return false;
+    const cInfo = COLORS[formId - 1];
+    // 解放済みの精霊だけ憑依できる(未解放は図形を描いても憑依できない)
+    if (!this.releasedForms.has(formId)) {
+      this.addFloatingText(p.x, p.y - 10, `🔒 ${cInfo.spirit}はまだ解放されていないよ！`, '#94a3b8');
+      return false;
+    }
+    const existing = this.spiritEntry(formId);
+    if (existing) {
+      // 描き直し: 契約が15秒に回復し、残り契約時間中は覚醒アクションが使える
+      existing.contract = opts.contract || CONTRACT_FRAMES;
+      existing.overdrive = true;
+      p.awaken[formId] = existing.contract;
+      this.addFloatingText(p.x - 16, p.y - 18, `🔥 ${cInfo.spirit}オーバードライブ！契約延長`, '#fde047');
+    } else {
+      // 同時憑依は最大2柱。3柱目を描くと古い方が外れる。
+      if (p.spirits.length >= 2) {
+        const old = p.spirits.shift();
+        this.onSpiritLeave(old.formId);
+        const oldInfo = COLORS[old.formId - 1];
+        this.addFloatingText(p.x - 16, p.y - 26, `${oldInfo.icon} ${oldInfo.spirit}が離れた`, '#94a3b8');
+      }
+      const contract = opts.contract || CONTRACT_FRAMES;
+      p.spirits.push({ formId, contract, overdrive: !!opts.overdrive });
+      p.awaken[formId] = opts.overdrive ? contract : 0;
+      if (!opts.quiet) {
+        this.addFloatingText(p.x - 16, p.y - 18,
+          `✨ ${cInfo.icon}${cInfo.spirit}憑依！契約${Math.round(contract / 60)}秒`, cInfo.color);
+      }
+    }
+    this.syncPossession();
+    sfx.play('click');
     this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, cInfo.color, 12);
     this.spawnRing(p.x + p.w / 2, p.y + p.h / 2, cInfo.color, 16, 2.8);
     this.renderFormBar();
     this.updateHUD(true);
+    return true;
+  }
+  // 形態依存タイルに重なっているか(P壁の中など)。重なっている間は契約を切らさない。
+  isInFormTile(formId) {
+    if (formId !== 5) return false;
+    const p = this.player;
+    const left = Math.floor(p.x / this.TILE), right = Math.floor((p.x + p.w - 0.01) / this.TILE);
+    const top = Math.floor(p.y / this.TILE), bottom = Math.floor((p.y + p.h - 0.01) / this.TILE);
+    for (let r = top; r <= bottom; r++) {
+      for (let c = left; c <= right; c++) {
+        if (r >= 0 && r < this.rows && c >= 0 && c < this.cols && this.grid[r][c] === 'P') return true;
+      }
+    }
+    return false;
+  }
+  // 契約タイマーと覚醒(オーバードライブ)タイマーを進める
+  tickContracts(dtFrames) {
+    const p = this.player;
+    if (p.spirits.length === 0) {
+      // 憑依していないときは、現在の形態の覚醒だけが減る
+      if (p.form >= 1 && p.form <= 5 && p.awaken[p.form] > 0) {
+        p.awaken[p.form] -= dtFrames;
+        if (p.awaken[p.form] <= 0) { p.awaken[p.form] = 0; this.renderFormBar(); }
+      }
+      return;
+    }
+    [...p.spirits].forEach(sp => {
+      sp.contract -= dtFrames;
+      if (sp.contract <= 0) {
+        if (this.isInFormTile(sp.formId)) {
+          // P壁の中などでは抜けるまで契約を延長する
+          sp.contract = 1;
+        } else {
+          this.removeSpirit(sp.formId, 'expire');
+          return;
+        }
+      }
+      if (sp.overdrive) p.awaken[sp.formId] = Math.max(0, sp.contract);
+      else if (p.awaken[sp.formId] > 0) p.awaken[sp.formId] = Math.max(0, p.awaken[sp.formId] - dtFrames);
+    });
   }
 
   renderFormBar() {
@@ -2257,57 +1995,147 @@ class ActionGame {
     bar.innerHTML = '';
     COLORS.forEach((cInfo) => {
       const fid = cInfo.formId;
-      const frames = this.player.timers[fid];
-      const ready = frames > 0;
-      const active = this.player.form === fid;
-      const secText = ready ? Math.ceil(frames / 60) + 's' : '🔒0s';
-      // ゲージは上限(30秒)で満タンになる(上限と連動)
-      const pct = Math.min(100, (frames / MAX_FORM_FRAMES) * 100);
-
-      const slot = document.createElement('div');
+      const released = this.releasedForms.has(fid);
+      const entry = this.spiritEntry(fid);
+      const slotIdx = this.player.spirits.findIndex(sp => sp.formId === fid);
       const awakened = this.player.awaken[fid] > 0;
-      slot.className = 'form-slot' + (ready ? ' ready' : '') + (active ? ' active' : '') + (awakened ? ' awakened' : '');
+      const discovered = released || !!this.discoveredForms[fid];
+      const slot = document.createElement('div');
+      slot.className = 'form-slot' + (released ? ' ready' : ' locked') + (entry ? ' active' : '') + (awakened ? ' awakened' : '');
       slot.id = `formSlot${fid}`;
-      if (active) slot.style.borderColor = cInfo.color;
+      if (entry) slot.style.borderColor = cInfo.color;
+      const status = !released ? '🔒 未解放'
+        : entry ? `憑依中（${slotIdx === 0 ? 'Z' : 'X'}）`
+        : `${cInfo.shape}を描いて憑依`;
       slot.innerHTML = `
-        <span class="key-num">${fid}</span>
-        <span class="time-badge" id="slotTime${fid}" style="color:${ready ? cInfo.color : '#64748b'}">${secText}</span>
-        <div class="f-icon">${cInfo.icon}</div>
-        <div class="f-name" style="color:${ready ? cInfo.color : '#64748b'}">${cInfo.name}</div>
-        <div class="f-act">${cInfo.actionName}</div>
+        <span class="key-num">${cInfo.shape}</span>
+        <span class="time-badge" id="slotContract${fid}" style="display:${entry ? 'block' : 'none'}">${entry ? '契約 ' + Math.ceil(entry.contract / 60) + 's' : ''}</span>
+        <div class="f-icon">${discovered ? cInfo.icon : '❓'}</div>
+        <div class="f-name" style="color:${discovered && released ? cInfo.color : '#64748b'}">${discovered ? cInfo.spirit + '（' + cInfo.name + '）' : '？？？'}</div>
+        <div class="f-act">${discovered ? cInfo.shape + cInfo.shapeName + '：' + cInfo.actionName : 'まだ出会っていない力'}</div>
         <div class="awaken-badge" id="slotAwaken${fid}" style="display:${awakened ? 'block' : 'none'}">🔥覚醒 ${Math.ceil(this.player.awaken[fid] / 60)}s</div>
-        <div class="time-bar-track"><div class="time-bar-fill" id="slotBar${fid}" style="width:${pct}%; background:${cInfo.color}"></div></div>
+        <div class="slot-status">${status}</div>
       `;
-      slot.onclick = () => this.switchForm(fid);
+      slot.onclick = () => {
+        // スロットは表示用。憑依は魔導書に図形を描いて行う。
+        if (window.puzzles) puzzles.promptGrimoire('key');
+        if (released) this.addFloatingText(this.player.x - 20, this.player.y - 14, `${cInfo.shape}${cInfo.shapeName}を描いて${cInfo.spirit}に憑依！`, cInfo.color);
+      };
       bar.appendChild(slot);
     });
+    this.updateLegend();
   }
 
+  // 図鑑(画面右下の説明)は解放したものだけ出す。最初は「？？？」の1行だけ。
+  updateLegend() {
+    const box = document.getElementById('legendBox');
+    if (!box || !this.player) return;
+    const extra = this.discoveredExtra || {};
+    const FORM_LINES = {
+      1: '<b style="color:#ff4d5a">△ 🔥 フレア(赤)</b>：赤壁破壊＋突進＆高速移動',
+      2: '<b style="color:#38bdf8">× 💧 ソラ(青)</b>：3段跳＆大上昇、上昇中にACTで急降下攻撃',
+      3: '<b style="color:#34d399">― 🍀 リーフ(緑)</b>：的を起動＆連射レーザー',
+      4: '<b style="color:#facc15">□ ⚡ ボルト(黄)</b>：電流無効・疾走＆放電バリア',
+      5: '<b style="color:#c084fc">☆ 🌑 シェイド(紫)</b>：影潜りでステルス＆すり抜け'
+    };
+    const lines = [];
+    let known = 0;
+    COLORS.forEach(c => {
+      if (this.releasedForms.has(c.formId)) { lines.push(`<div>${FORM_LINES[c.formId]}</div>`); known++; }
+    });
+    if (known < 5) {
+      // 次に解放する精霊のヒント
+      const next = COLORS.find(c => !this.releasedForms.has(c.formId));
+      const nextStage = [1, 2, 3, 4, 4][next.formId - 1];
+      lines.push(`<div>❓ <b>？？？</b>：次の精霊は <b style="color:${next.color}">${next.icon} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
+    }
+    if (known >= 1) {
+      lines.push('<div>📖 <b>憑依</b>：魔導書に図形を描くと契約15秒で憑依。描き直すと延長＋<b style="color:#fde047">オーバードライブ</b>（覚醒アクション）。最大2柱、Z＝1柱目／X＝2柱目。E/Tabで精霊を集める</div>');
+      lines.push('<div>🤝 <b>合体技</b>（X）：🔥フレア＋🌑シェイド＝影入りダッシュ（敵とP壁を透過）／🔥フレア＋⚡ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>');
+    }
+    if (known >= 2) lines.push('<div><b style="color:#7dd3fc">💎 隠し</b>：精霊の力で上空の秘密ルートへ！</div>');
+    if (extra.awaken) lines.push('<div><b style="color:#fde047">🔥 覚醒</b>：精霊解放時に自動憑依＋10秒オーバードライブ！</div>');
+    if (extra.freeze) lines.push('<div><b style="color:#7dd3fc">🧊 氷結</b>：ガーディアンやボスが魔導書の点を凍らせる。アクションの攻撃を当てると1つずつ解凍！</div>');
+    if (extra.boss) lines.push('<div><b style="color:#c084fc">👑 カラーシフト・ボス</b>：弱点の色が変わる！魔導書のガイドを見て素早く図形を描き、同じ色のアクションで大ダメージ＆スタン。違う色は反撃される！お邪魔点はクリックで破棄！</div>');
+    box.innerHTML = lines.join('');
+  }
+
+  // ---- 段階チュートリアル ----
+  startTutorial() {
+    if (this.tutorial.done || this.stageIndex !== 0) return;
+    this.tutorial.active = true;
+    this.tutorial.step = 0;
+    this.tutorial.drawBaseline = this.shapeDrawCount;
+    this.showTutorialStep();
+  }
+  showTutorialStep() {
+    const bar = document.getElementById('tutorialBar');
+    const txt = document.getElementById('tutorialText');
+    const stp = document.getElementById('tutorialStep');
+    if (!bar || !txt || !stp) return;
+    if (!this.tutorial.active) { bar.classList.add('hidden'); return; }
+    txt.textContent = TUTORIAL_STEPS[this.tutorial.step];
+    stp.textContent = `${this.tutorial.step + 1} / ${TUTORIAL_STEPS.length}`;
+    bar.classList.remove('hidden');
+  }
+  finishTutorial(celebrate = true) {
+    this.tutorial.active = false;
+    this.tutorial.done = true;
+    const bar = document.getElementById('tutorialBar');
+    if (bar) bar.classList.add('hidden');
+    if (celebrate && window.puzzles) puzzles.showToast('🎉 チュートリアルクリア！あとは自由に進もう！', '#fde047');
+  }
+  skipTutorial() {
+    this.finishTutorial(false);
+  }
+  // 1つずつクリアしていく。先に進んだ操作をしていれば詰まらないよう、
+  // 前の手順も後ろの進み具合でクリア扱いにする(例: 移動せずに図形を描いたら移動も完了)。
+  updateTutorial(jumpPressed, actPressed) {
+    if (!this.tutorial.active || !this.running || this.stageIndex !== 0) return;
+    const p = this.player;
+    if (!p) return;
+    const moved = Math.abs(p.x - p.spawnX) > 48;
+    const drewFlare = this.shapeDrawCount > (this.tutorial.drawBaseline || 0) && this.lastDrawnForm === 1;
+    const pastWall = p.x > 384; // Rの壁(11列目・x352)を抜けた
+    if (pastWall) { this.finishTutorial(true); return; }
+    const s = this.tutorial.step;
+    let done = false;
+    if (s === 0) done = moved || jumpPressed || drewFlare || actPressed;
+    else if (s === 1) done = jumpPressed || drewFlare || actPressed;
+    else if (s === 2) done = drewFlare;
+    else if (s === 3) done = actPressed && this.hasSpirit(1);
+    else if (s === 4) done = pastWall;
+    if (done) {
+      this.tutorial.step++;
+      if (this.tutorial.step >= TUTORIAL_STEPS.length) this.finishTutorial(true);
+      else this.showTutorialStep();
+    }
+  }
+
+  // スロットの契約残り時間・覚醒バッジを更新する
   updateSlotTimersOnly() {
     COLORS.forEach((cInfo) => {
       const fid = cInfo.formId;
-      const frames = this.player.timers[fid];
-      const timeEl = document.getElementById(`slotTime${fid}`);
-      const barEl = document.getElementById(`slotBar${fid}`);
-      if (timeEl) {
-        const text = frames > 0 ? Math.ceil(frames / 60) + 's' : '🔒0s';
-        if (timeEl.textContent !== text) timeEl.textContent = text;
-      }
-      if (barEl) {
-        // ゲージは上限(30秒)で満タンになる(上限と連動)
-        const pct = Math.min(100, (frames / MAX_FORM_FRAMES) * 100);
-        barEl.style.width = `${pct}%`;
-      }
       const aw = this.player.awaken[fid];
+      const entry = this.spiritEntry(fid);
       const awEl = document.getElementById(`slotAwaken${fid}`);
+      const ctEl = document.getElementById(`slotContract${fid}`);
       const slotEl = document.getElementById(`formSlot${fid}`);
       if (awEl) {
         awEl.style.display = aw > 0 ? 'block' : 'none';
         const text = `🔥覚醒 ${Math.ceil(aw / 60)}s`;
         if (awEl.textContent !== text) awEl.textContent = text;
       }
+      if (ctEl) {
+        ctEl.style.display = entry ? 'block' : 'none';
+        if (entry) {
+          const text = `契約 ${Math.ceil(entry.contract / 60)}s`;
+          if (ctEl.textContent !== text) ctEl.textContent = text;
+        }
+      }
       if (slotEl) slotEl.classList.toggle('awakened', aw > 0);
     });
+    this.updateHUD(false);
   }
 
   updateHUD(force = false) {
@@ -2316,32 +2144,36 @@ class ActionGame {
       document.getElementById('hudHearts').textContent = '♥'.repeat(Math.max(0, p.hp)) + '♡'.repeat(Math.max(0, p.maxHp - p.hp));
       document.getElementById('hudScore').textContent = this.score;
       document.getElementById('hudExp').textContent = `Lv ${this.level}　EXP ${this.exp}/${this.expToNext()}`;
-      const pm = PUZZLE_MODES[this.puzzleStyle];
-      document.getElementById('hudStyleBadge').textContent = `${pm.icon} ${pm.styleName}`;
+      document.getElementById('hudStyleBadge').textContent = `📖 解放 ${this.releasedForms.size}/5`;
     }
 
     const badge = document.getElementById('hudFormBadge');
     let nextText = '';
-    if (p.form === 0) {
-      nextText = '⚪ ノーマル (3つ揃えて変身)';
-      if (force || this._lastFormBadgeText !== nextText) {
-        badge.textContent = nextText;
-        badge.style.borderColor = '#64748b';
-        badge.style.color = '#cbd5e1';
-        badge.classList.remove('low-time');
-        this._lastFormBadgeText = nextText;
-      }
-    } else {
+    let borderColor = '#64748b';
+    let textColor = '#cbd5e1';
+    let lowTime = false;
+    if (p.spirits.length > 0) {
+      nextText = p.spirits.map(sp => {
+        const cInfo = COLORS[sp.formId - 1];
+        return `${cInfo.icon}${cInfo.spirit} ${Math.ceil(sp.contract / 60)}s${sp.overdrive ? '🔥' : ''}`;
+      }).join(' ＋ ');
+      borderColor = COLORS[p.spirits[0].formId - 1].color;
+      textColor = borderColor;
+      lowTime = p.spirits.some(sp => sp.contract <= 180);
+    } else if (p.form >= 1 && p.form <= 5) {
       const cInfo = COLORS[p.form - 1];
-      const sec = Math.ceil(p.timers[p.form] / 60);
-      nextText = `${cInfo.icon} ${cInfo.name}${p.awaken[p.form] > 0 ? ' 🔥覚醒' : ''} (${sec}s)`;
-      if (force || this._lastFormBadgeText !== nextText) {
-        badge.textContent = nextText;
-        badge.style.borderColor = cInfo.color;
-        badge.style.color = cInfo.color;
-        badge.classList.toggle('low-time', p.timers[p.form] > 0 && p.timers[p.form] <= 180);
-        this._lastFormBadgeText = nextText;
-      }
+      nextText = `${cInfo.icon} ${cInfo.name}${p.awaken[p.form] > 0 ? ' 🔥覚醒' : ''}`;
+      borderColor = cInfo.color;
+      textColor = cInfo.color;
+    } else {
+      nextText = '⚪ ノーマル (魔導書に図形を描いて憑依)';
+    }
+    if (force || this._lastFormBadgeText !== nextText) {
+      badge.textContent = nextText;
+      badge.style.borderColor = borderColor;
+      badge.style.color = textColor;
+      badge.classList.toggle('low-time', lowTime);
+      this._lastFormBadgeText = nextText;
     }
   }
 
@@ -2372,14 +2204,15 @@ class ActionGame {
     return this.grid[r][c] === '=';
   }
 
-  hitEnemy(en, dmg = 1, color = '#fb923c') {
+  hitEnemy(en, dmg = 1, color = '#fb923c', attackForm = null) {
     if (en.dead || en.hitCd > 0) return false;
     const ex = en.x + en.w / 2, ey = en.y + en.h / 2;
     // カラーシフト・ボス: バリアと同じ色のアクションだけが効く
     if (en.type === 'boss') {
       const p = this.player;
       en.hitCd = 16;
-      if (p.form === en.barrier) {
+      // バリア判定は攻撃した精霊の色(2柱憑依時はZ/Xどちらの攻撃かで決まる)
+      if ((attackForm === null ? p.form : attackForm) === en.barrier) {
         // 同色: 大ダメージ(3)＆スタン(2秒)
         en.hp -= 3;
         en.stunTimer = 120;
@@ -2491,10 +2324,13 @@ class ActionGame {
     });
   }
 
-  triggerSpecialAction() {
+  // slot 0=Z(1柱目) / slot 1=X(2柱目。特定ペアは合体技)
+  triggerSpecialAction(slot = 0) {
     const p = this.player;
+    let formId = p.spirits[slot] ? p.spirits[slot].formId : 0;
+    if (!formId && slot === 0 && p.spirits.length === 0) formId = p.form;
     // 影潜り中の再ACTで解除する(壁の中にいたら外へ押し出す)
-    if (p.form === 5 && p.shadowTimer > 0) {
+    if (formId === 5 && p.shadowTimer > 0) {
       p.shadowTimer = 0;
       p.actionCd = 18;
       this.pushOutOfSolid();
@@ -2503,32 +2339,59 @@ class ActionGame {
     }
     if (p.actionCd > 0) return;
 
-    if (p.form === 0 || p.timers[p.form] <= 0) {
-      sfx.play('hit');
-      this.addFloatingText(p.x - 20, p.y - 10, '右のパズルで3つ揃えて時間延長!', '#fca5a5');
-      p.actionCd = 20;
+    if (!formId) {
+      if (slot === 0) {
+        sfx.play('hit');
+        this.addFloatingText(p.x - 20, p.y - 10,
+          '魔導書に図形を描いて憑依しよう！', '#fca5a5');
+        p.actionCd = 20;
+      }
       return;
     }
 
-    const cdScale = this.puzzleStyle === 5 ? 0.55 : 1.0;
+    // 合体技: 2柱憑依中にXを押すと、特定ペアだけ合体技になる
+    if (slot === 1 && p.spirits.length >= 2) {
+      const pair = [p.spirits[0].formId, p.spirits[1].formId].sort((a, b) => a - b).join('-');
+      if (pair === '1-5' || pair === '1-4') {
+        // 影入りダッシュ / 雷まといダッシュ(どちらもフレアの突進が土台)
+        p.dashTimer = p.awaken[1] > 0 ? 34 : 17;
+        p.dashPower = p.awaken[1] > 0 ? 3 : 1;
+        p.dashPhase = pair === '1-5' ? 'shadow' : 'thunder';
+        p.dashForm = 1;
+        p.actionCd = 22;
+        p.vy = 0;
+        sfx.play('dash');
+        if (p.dashPhase === 'shadow') {
+          this.addFloatingText(p.x - 24, p.y - 16, '🌑🔥 影入りダッシュ！', '#c084fc');
+          this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#c084fc', 14);
+        } else {
+          this.addFloatingText(p.x - 24, p.y - 16, '⚡🔥 雷まといダッシュ！', '#facc15');
+          this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#facc15', 14);
+          this.thunderDashZap();
+        }
+        return;
+      }
+    }
 
-    if (p.form === 1) {
+    if (formId === 1) {
       // 覚醒・赤: 突進距離2倍(17→34フレーム)・威力3倍(ガーディアンも一撃)
       p.dashTimer = p.awaken[1] > 0 ? 34 : 17;
       p.dashPower = p.awaken[1] > 0 ? 3 : 1;
-      p.actionCd = Math.round(22 * cdScale);
+      p.dashPhase = null;
+      p.dashForm = 1;
+      p.actionCd = 22;
       p.vy = 0;
       sfx.play('dash');
       this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff4d5a', 12);
       if (p.awaken[1] > 0) this.addFloatingText(p.x - 10, p.y - 16, '🔥 覚醒突進！', '#ff4d5a');
-    } else if (p.form === 2) {
+    } else if (formId === 2) {
       // 青・スカイ: 上昇中に再びACTを押すとスカイダイブ(急降下攻撃)。
       // 地上や落下中は今まで通りの大上昇。
       if (!p.onGround && p.vy < -2) {
         p.diveTimer = 50;
         p.vy = 9.5;
         p.vx = p.dir * 1.5;
-        p.actionCd = Math.round(24 * cdScale);
+        p.actionCd = 24;
         sfx.play('dash');
         this.addFloatingText(p.x - 10, p.y - 16, '💧 スカイダイブ!', '#38bdf8');
         this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#38bdf8', 14);
@@ -2536,27 +2399,27 @@ class ActionGame {
         p.vy = -10.0;
         p.onGround = false;
         p.airSkyGrace = true;
-        p.actionCd = Math.round(24 * cdScale);
+        p.actionCd = 24;
         sfx.play('jump');
         this.spawnBurst(p.x + p.w / 2, p.y + p.h, '#38bdf8', 14);
       }
-    } else if (p.form === 3) {
+    } else if (formId === 3) {
       const spd = p.dir * 9.0;
       const sx = p.dir > 0 ? p.x + p.w : p.x - 10;
       if (p.awaken[3] > 0) {
         // 覚醒・3WAYレーザー: 水平+上下斜め
-        this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 0, w: 13, h: 5, dmg: 1, life: 60 });
-        this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: -5.4, w: 13, h: 5, dmg: 1, life: 60 });
-        this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 5.4, w: 13, h: 5, dmg: 1, life: 60 });
+        this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 0, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
+        this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: -5.4, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
+        this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 5.4, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
         this.addFloatingText(p.x - 10, p.y - 16, '🍀 3WAYレーザー!', '#34d399');
       } else {
-        this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 0, w: 13, h: 5, dmg: 1, life: 60 });
+        this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 0, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
       }
-      p.actionCd = Math.round(12 * cdScale);
+      p.actionCd = 12;
       sfx.play('shoot');
-    } else if (p.form === 4) {
+    } else if (formId === 4) {
       p.zapTimer = 18;
-      p.actionCd = Math.round(24 * cdScale);
+      p.actionCd = 24;
       sfx.play('zap');
       this.shake = 5;
       const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
@@ -2569,9 +2432,9 @@ class ActionGame {
         if (p.awaken[4] > 0) {
           // 覚醒・全画面落雷: 画面内の全敵に落雷
           this.spawnBurst(ex, ey, '#facc15', 10);
-          this.hitEnemy(en, 1, '#facc15');
+          this.hitEnemy(en, 1, '#facc15', 4);
         } else if (Math.hypot(ex - cx, ey - cy) < radius) {
-          this.hitEnemy(en, 1, '#facc15');
+          this.hitEnemy(en, 1, '#facc15', 4);
         }
       });
       if (p.awaken[4] > 0) this.addFloatingText(p.x - 10, p.y - 16, '⚡ 全画面落雷!', '#facc15');
@@ -2581,17 +2444,37 @@ class ActionGame {
           this.openNearestGroup(coil.c, 'Y', '#facc15', 'シャッター開放!', coil.r);
         }
       });
-    } else if (p.form === 5) {
+    } else if (formId === 5) {
       // 紫・シャドウ: 影潜り。数秒間ステルス＆すり抜け状態になる
       // (敵の接触ダメージ・ボスの弾を無効化、P壁もすり抜ける)
       // 覚醒中は6秒＆すり抜けざまに敵を斬る
       const duration = p.awaken[5] > 0 ? 360 : 180;
       p.shadowTimer = duration;
-      p.actionCd = Math.round(duration * cdScale);
+      p.actionCd = duration;
       sfx.play('warp');
       this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#c084fc', 14);
       this.addFloatingText(p.x - 10, p.y - 16, p.awaken[5] > 0 ? '🌑 覚醒影潜り！すり抜け斬り！' : '🌑 影潜り！', '#c084fc');
     }
+  }
+
+  // 雷まといダッシュ中: 周囲の敵に感電ダメージ+Yコイル起動
+  thunderDashZap() {
+    const p = this.player;
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    this.enemies.forEach(en => {
+      if (en.dead) return;
+      const ex = en.x + en.w / 2, ey = en.y + en.h / 2;
+      if (Math.hypot(ex - cx, ey - cy) < 84 && this.hasLineOfSight(cx, cy, ex, ey)) {
+        this.spawnBurst(ex, ey, '#facc15', 8);
+        this.hitEnemy(en, 1, '#facc15', 4);
+      }
+    });
+    this.coils.forEach(coil => {
+      if (!coil.active && Math.hypot(coil.x - cx, coil.y - cy) < 104) {
+        coil.active = true;
+        this.openNearestGroup(coil.c, 'Y', '#facc15', 'シャッター開放!', coil.r);
+      }
+    });
   }
 
   // Opens ONLY the contiguous vertical block of charType closest to (sourceRow, sourceCol)
@@ -2692,17 +2575,17 @@ class ActionGame {
     const midRow = Math.floor((p.y + p.h / 2) / this.TILE);
     if (midRow >= 0 && midRow < this.rows && frontCol >= 0 && frontCol < this.cols) {
       const ch = this.grid[midRow][frontCol];
-      if (ch === 'R' && p.form !== 1) {
-        this.addFloatingText(p.x - 30, p.y - 16, '🔥 赤の突進ブレイクで破壊！', '#ff4d5a');
+      if (ch === 'R' && !this.hasSpirit(1)) {
+        this.addFloatingText(p.x - 30, p.y - 16, '🔥 △を描いてフレア憑依→突進で破壊！', '#ff4d5a');
         p.hintCd = 90;
       } else if (ch === 'G') {
-        this.addFloatingText(p.x - 35, p.y - 16, '🍀 緑のレーザーで的を撃とう！', '#34d399');
+        this.addFloatingText(p.x - 35, p.y - 16, '🍀 ―を描いてリーフ憑依→レーザーで的を撃とう！', '#34d399');
         p.hintCd = 90;
       } else if (ch === 'Y') {
-        this.addFloatingText(p.x - 35, p.y - 16, '⚡ 黄の放電でコイルを起動！', '#facc15');
+        this.addFloatingText(p.x - 35, p.y - 16, '⚡ □を描いてボルト憑依→放電でコイルを起動！', '#facc15');
         p.hintCd = 90;
-      } else if (ch === 'P' && p.form !== 5) {
-        this.addFloatingText(p.x - 35, p.y - 16, '🌑 紫の影潜りですり抜け！', '#c084fc');
+      } else if (ch === 'P' && !this.hasSpirit(5)) {
+        this.addFloatingText(p.x - 35, p.y - 16, '🌑 ☆を描いてシェイド憑依→影潜りですり抜け！', '#c084fc');
         p.hintCd = 90;
       } else if (ch === 'M') {
         const g = this.enemyGates.find(gt => gt.col === frontCol);
@@ -2717,7 +2600,7 @@ class ActionGame {
     const p = this.player;
     if (p.invuln > 0 || p.dashTimer > 0 || p.diveTimer > 0) return;
     p.hp -= amount;
-    p.invuln = this.puzzleStyle === 2 ? 95 : 65;
+    p.invuln = 65;
     p.vy = -4.5;
     this.shake = 8;
     sfx.play('hit');
@@ -2726,14 +2609,12 @@ class ActionGame {
     this.updateHUD(true);
 
     if (p.hp > 0 && window.puzzles) {
-      puzzles.addJunkOnDamage();
-      this.addFloatingText(p.x - 10, p.y - 24, '🪨 お邪魔追加!', '#f87171');
+      if (puzzles.addJunkOnDamage()) this.addFloatingText(p.x - 10, p.y - 24, '🪨 お邪魔点追加!', '#f87171');
     }
 
     if (p.hp <= 0) {
       this.running = false;
       this.gameOver = true;
-      this.setPuzzlePaused(false);
       if (window.puzzles) puzzles.setActive(false);
       // 死亡時はスコアを0に初期化する(ステージごとの内訳もリセット)
       this.score = 0;
@@ -2755,39 +2636,10 @@ class ActionGame {
   update(dtFrames = 1) {
     // ゲーム停止中(クリア画面・タイトル)は演出だけ動かす
     if (!this.running) { this.updateFx(dtFrames); return; }
-    // パズル操作中はスロー再生: 5フレームに1回だけ世界を進める(0.2倍速)
-    if (this.puzzlePaused) {
-      this.slowAcc += dtFrames;
-      if (this.slowAcc < this.slowEvery) { this.updateFx(dtFrames); return; }
-      this.slowAcc -= this.slowEvery;
-      dtFrames = 1;
-    }
     const p = this.player;
 
-    if (p.form !== 0 && p.timers[p.form] > 0) {
-      p.timers[p.form] -= dtFrames;
-      if (p.timers[p.form] <= 0) {
-        p.timers[p.form] = 0;
-        p.shadowTimer = 0;
-        this.pushOutOfSolid();
-        const expiredForm = p.form;
-        const cInfo = COLORS[expiredForm - 1];
-        this.addFloatingText(p.x - 10, p.y - 16, `${cInfo.icon}${cInfo.name} 時間切れ!`, '#94a3b8');
-        if (expiredForm === 2 && !p.onGround) p.airSkyGrace = true;
-        p.form = [1, 2, 3, 4, 5].find(id => p.timers[id] > 0) || 0;
-        this.renderFormBar();
-        this.updateHUD(true);
-      } else {
-        this.updateSlotTimersOnly();
-        this.updateHUD(false);
-      }
-    }
-
-    // 覚醒タイマーは今選んでいるフォームのものだけ減る(選んでいない色は止まったまま)
-    if (p.form >= 1 && p.form <= 5 && p.awaken[p.form] > 0) {
-      p.awaken[p.form] -= dtFrames;
-      if (p.awaken[p.form] <= 0) { p.awaken[p.form] = 0; this.renderFormBar(); }
-    }
+    // 契約タイマー(15秒)。切れると通常形態に戻り、魔導書が光って描画を促す。
+    this.tickContracts(dtFrames);
     this.updateSlotTimersOnly();
 
     if (p.invuln > 0) p.invuln--;
@@ -2810,54 +2662,62 @@ class ActionGame {
 
     const jumpPressed = this.keys.jump && !this.prevKeys.jump;
     const actPressed = this.keys.action && !this.prevKeys.action;
+    const act2Pressed = this.keys.action2 && !this.prevKeys.action2;
     this.prevKeys.jump = this.keys.jump;
     this.prevKeys.action = this.keys.action;
+    this.prevKeys.action2 = this.keys.action2;
     if (jumpPressed) p.jumpBufferTimer = 6;
 
-    if (actPressed) this.triggerSpecialAction();
+    if (actPressed) this.triggerSpecialAction(0);
+    if (act2Pressed) this.triggerSpecialAction(1);
+    this.updateTutorial(jumpPressed, actPressed);
 
+    // 移動速度は憑依中の精霊のうち一番速いもの(2柱憑依の恩恵)
+    const FORM_SPEED = { 1: 3.0, 2: 3.0, 3: 2.9, 4: 3.3, 5: 3.7 };
     let moveSpeed = 2.4;
-    if (this.puzzleStyle === 4) moveSpeed += 0.7;
-    if (p.form === 1) moveSpeed = 3.0;
-    if (p.form === 2 || p.airSkyGrace) moveSpeed = 3.0;
-    if (p.form === 3) moveSpeed = 2.9;
-    if (p.form === 4) moveSpeed = 3.3;
-    if (p.form === 5) moveSpeed = 3.7;
-    if (p.form !== 0 && this.puzzleStyle === 4) moveSpeed += 0.4;
+    if (p.spirits.length > 0) moveSpeed = Math.max(...p.spirits.map(sp => FORM_SPEED[sp.formId]));
+    else if (p.form >= 1 && p.form <= 5) moveSpeed = FORM_SPEED[p.form];
+    if (p.airSkyGrace) moveSpeed = Math.max(moveSpeed, 3.0);
 
     if (p.dashTimer > 0) {
       p.dashTimer--;
       p.vx = p.dir * 6.9;
       p.vy = 0;
-      this.afterimages.push({ x: p.x, y: p.y, color: '#ff4d5a', life: 8 });
+      const dashColor = p.dashPhase === 'shadow' ? '#c084fc' : p.dashPhase === 'thunder' ? '#facc15' : '#ff4d5a';
+      this.afterimages.push({ x: p.x, y: p.y, color: dashColor, life: 8 });
+      if (p.dashPhase === 'thunder') this.thunderDashZap();
+      if (p.dashTimer === 0) {
+        // 影入りダッシュが壁の中で終わったら外へ押し出す
+        if (p.dashPhase === 'shadow') this.pushOutOfSolid();
+        p.dashPhase = null;
+      }
     } else if (p.diveTimer > 0) {
       p.diveTimer--;
       p.vx = p.dir * 1.5;
       p.vy = 9.5;
       this.afterimages.push({ x: p.x, y: p.y, color: '#38bdf8', life: 8 });
     } else {
-      const accel = (this.puzzleStyle === 3 || p.form !== 0) ? 0.92 : 0.72;
+      const accel = (p.spirits.length > 0 || p.form !== 0) ? 0.92 : 0.72;
       if (this.keys.left) { p.vx = -moveSpeed; p.dir = -1; }
       else if (this.keys.right) { p.vx = moveSpeed; p.dir = 1; }
       else { p.vx *= (1 - accel * 0.35); if (Math.abs(p.vx) < 0.1) p.vx = 0; }
 
-      const isSkyActive = (p.form === 2 || p.airSkyGrace);
+      const isSkyActive = (this.hasSpirit(2) || p.airSkyGrace);
       let grav = isSkyActive ? 0.30 : 0.40;
-      if (this.puzzleStyle === 2 && p.vy > 0 && !isSkyActive) grav += 0.10;
       p.vy = Math.min(9, p.vy + grav);
 
       if (isSkyActive && this.keys.jump && p.vy > 1.1) p.vy = 1.1;
 
       if (p.jumpBufferTimer > 0) {
-        const jumpPow = (p.form === 2 ? -7.8 : -7.0) - (this.puzzleStyle === 3 ? 0.4 : 0);
+        const jumpPow = (this.hasSpirit(2) ? -7.8 : -7.0);
         if (p.onGround || p.coyoteTimer > 0) {
           p.vy = jumpPow;
           p.onGround = false;
           p.coyoteTimer = 0;
           p.jumpBufferTimer = 0;
-          p.jumpsLeft = p.form === 2 ? 2 : 0;
+          p.jumpsLeft = this.hasSpirit(2) ? 2 : 0;
           sfx.play('jump');
-        } else if (p.form === 2 && p.awaken[2] > 0 && !p.onGround) {
+        } else if (this.hasSpirit(2) && p.awaken[2] > 0 && !p.onGround) {
           // 覚醒・ホバリング: 空中で何回でも小ジャンプ
           p.vy = -5.2;
           p.jumpBufferTimer = 0;
@@ -2874,6 +2734,7 @@ class ActionGame {
     }
 
     // X Movement
+    const phasing = p.shadowTimer > 0 || (p.dashTimer > 0 && p.dashPhase === 'shadow');
     const oldX = p.x;
     p.x += p.vx;
     if (p.dashTimer > 0) {
@@ -2910,16 +2771,16 @@ class ActionGame {
         }
       }
     }
-    if (this.collidesRect(p.x, p.y, p.w, p.h, p.shadowTimer > 0)) {
+    if (this.collidesRect(p.x, p.y, p.w, p.h, phasing)) {
       this.checkGimmickHint();
       if (p.vx > 0) p.x = Math.floor((p.x + p.w - 0.01) / this.TILE) * this.TILE - p.w - 0.01;
       else if (p.vx < 0) p.x = (Math.floor(p.x / this.TILE) + 1) * this.TILE + 0.01;
-      p.vx = 0; p.dashTimer = 0;
+      p.vx = 0; p.dashTimer = 0; p.dashPhase = null;
     }
 
     // 電流床: 黄色以外は電流床を横切れない(床の中心へ近づく移動を止める)。
     // 床が目の前にあるときだけ働く(足元のすぐ下が電流床のとき)。高く跳んでいるときは通れる。
-    if (p.form !== 4) {
+    if (!this.hasSpirit(4)) {
       const feetRow = Math.floor((p.y + p.h) / this.TILE);
       const floorRow = feetRow + 1;
       if (floorRow >= 0 && floorRow < this.rows) {
@@ -2932,7 +2793,7 @@ class ActionGame {
           if (Math.abs(p.x + p.w / 2 - centerX) < Math.abs(oldX + p.w / 2 - centerX)) {
             p.x = oldX; p.vx = 0;
             if (p.hintCd <= 0) {
-              this.addFloatingText(p.x - 30, p.y - 16, '⚡ 電流床！黄のエレキ形態でないと通れない！', '#facc15');
+              this.addFloatingText(p.x - 30, p.y - 16, '⚡ 電流床！□を描いてボルトに憑依しないと通れない！', '#facc15');
               p.hintCd = 70;
             }
           }
@@ -2955,17 +2816,17 @@ class ActionGame {
           if (this.isPlatform(bottomRow, c)) {
             p.y = bottomRow * this.TILE - p.h;
             p.vy = 0; p.onGround = true; p.airSkyGrace = false;
-            p.jumpsLeft = p.form === 2 ? 2 : 0;
+            p.jumpsLeft = this.hasSpirit(2) ? 2 : 0;
             break;
           }
         }
       }
     }
-    if (this.collidesRect(p.x, p.y, p.w, p.h, p.shadowTimer > 0)) {
+    if (this.collidesRect(p.x, p.y, p.w, p.h, phasing)) {
       if (p.vy > 0) {
         p.y = Math.floor((p.y + p.h - 0.01) / this.TILE) * this.TILE - p.h - 0.01;
         p.vy = 0; p.onGround = true; p.airSkyGrace = false;
-        p.jumpsLeft = p.form === 2 ? 2 : 0;
+        p.jumpsLeft = this.hasSpirit(2) ? 2 : 0;
       } else if (p.vy < 0) {
         p.y = (Math.floor(p.y / this.TILE) + 1) * this.TILE + 0.01;
         p.vy = 0;
@@ -2986,14 +2847,14 @@ class ActionGame {
       this.spawnBurst(cx, cy, '#38bdf8', 20);
       this.enemies.forEach(en => {
         if (!en.dead && Math.hypot(en.x + en.w / 2 - cx, en.y + en.h / 2 - cy) < 78) {
-          this.hitEnemy(en, 1, '#38bdf8');
+          this.hitEnemy(en, 1, '#38bdf8', 2);
         }
       });
     }
 
     this.blueSigns.forEach(bs => {
-      if (p.hintCd <= 0 && p.form !== 2 && Math.abs(p.x - bs.x) < 42 && Math.abs(p.y - bs.y) < 48) {
-        this.addFloatingText(p.x - 30, p.y - 16, '💧 青のウイング上昇で登ろう！', '#38bdf8');
+      if (p.hintCd <= 0 && !this.hasSpirit(2) && Math.abs(p.x - bs.x) < 42 && Math.abs(p.y - bs.y) < 48) {
+        this.addFloatingText(p.x - 30, p.y - 16, '💧 ×を描いてソラ憑依→上昇で登ろう！', '#38bdf8');
         p.hintCd = 110;
       }
     });
@@ -3012,9 +2873,9 @@ class ActionGame {
       // 電流床に触れる(中に立つ・上に立つ)と黄色以外は感電する
       const onS = this.grid[cy][cx] === 'S';
       const standingOnS = p.onGround && cy + 1 < this.rows && this.grid[cy + 1][cx] === 'S';
-      if ((onS || standingOnS) && p.form !== 4) {
+      if ((onS || standingOnS) && !this.hasSpirit(4)) {
         if (p.hintCd <= 0) {
-          this.addFloatingText(p.x - 30, p.y - 16, '⚡ 黄のエレキ形態でないと感電！', '#facc15');
+          this.addFloatingText(p.x - 30, p.y - 16, '⚡ ボルトに憑依していないと感電！', '#facc15');
           p.hintCd = 70;
         }
         this.damagePlayer(1);
@@ -3101,7 +2962,7 @@ class ActionGame {
       });
       this.enemies.forEach(en => {
         if (!en.dead && pr.x < en.x + en.w && pr.x + pr.w > en.x && pr.y < en.y + en.h && pr.y + pr.h > en.y) {
-          if (this.hitEnemy(en, pr.dmg || 1, '#34d399')) {
+          if (this.hitEnemy(en, pr.dmg || 1, '#34d399', pr.formId || 3)) {
             remove = true;
           }
         }
@@ -3150,18 +3011,20 @@ class ActionGame {
       }
 
       if (p.x < en.x + en.w && p.x + p.w > en.x && p.y < en.y + en.h && p.y + p.h > en.y) {
-        if (p.dashTimer > 0) {
-          this.hitEnemy(en, p.dashPower || 1, '#ff4d5a');
+        if (p.dashTimer > 0 && p.dashPhase === 'shadow') {
+          // 影入りダッシュ中は敵を透過する(ダメージも被弾もなし)
+        } else if (p.dashTimer > 0) {
+          this.hitEnemy(en, p.dashPower || 1, '#ff4d5a', 1);
         } else if (p.diveTimer > 0) {
           // スカイダイブ中は触れた敵に1ダメージを与え、跳ね返る(被弾しない)
-          this.hitEnemy(en, 1, '#38bdf8');
+          this.hitEnemy(en, 1, '#38bdf8', 2);
           p.vy = -6.2;
           p.diveTimer = 0;
         } else if (p.shadowTimer > 0) {
           // 影潜り中は敵をすり抜ける(被弾しない)。覚醒中はすり抜けざまに斬る
-          if (p.form === 5 && p.awaken[5] > 0) this.hitEnemy(en, 1, '#c084fc');
+          if (p.awaken[5] > 0) this.hitEnemy(en, 1, '#c084fc', 5);
         } else if (en.type !== 'knight' && en.type !== 'guardian' && en.type !== 'boss' && p.vy > 0 && p.y + p.h - p.vy <= en.y + 10) {
-          this.hitEnemy(en, 1, '#a3e635');
+          this.hitEnemy(en, 1, '#a3e635', 0);
           p.vy = -5.8;
         } else {
           this.damagePlayer(1);
@@ -3171,15 +3034,18 @@ class ActionGame {
 
     this.checkEnemyGates();
 
-    // ボス戦: 近づくと出現し、定期的にお邪魔ブロックを降らせて弾を撃つ
+    // ボス戦: 近づくと出現し、定期的にお邪魔点を落として弾を撃つ
     const boss = this.boss;
     if (boss && !boss.dead) {
       if (!boss.activated && Math.abs(p.x - boss.x) < 360) {
         boss.activated = true;
+        this.discoveredExtra.boss = true;
+        this.updateLegend();
         boss.rainCd = 420;
         boss.shootCd = 90;
         const bInfo = COLORS[boss.barrier - 1];
         this.addFloatingText(boss.x - 20, boss.y - 18, `👑 カラーシフト・ボス出現！今は${bInfo.icon}${bInfo.name}のバリア！`, bInfo.color);
+        if (window.puzzles) puzzles.setGuide(boss.barrier);
         sfx.play('zap');
         this.shake = 6;
         this.screenFlash('#c084fc', 10);
@@ -3193,10 +3059,10 @@ class ActionGame {
         if (boss.rainCd > 0) boss.rainCd--;
         else {
           boss.rainCd = 480;
-          if (window.puzzles) puzzles.addJunkRain();
+          const junkBlocked = window.puzzles ? puzzles.addJunkRain() : false;
           this.shake = 5;
           this.screenFlash('#c084fc', 5);
-          this.addFloatingText(boss.x - 30, boss.y - 18, '💀 お邪魔ブロック降臨！', '#c084fc');
+          if (junkBlocked) this.addFloatingText(boss.x - 30, boss.y - 18, '💀 お邪魔点降臨！', '#c084fc');
         }
         if (boss.shootCd > 0) boss.shootCd--;
         else {
@@ -3215,6 +3081,8 @@ class ActionGame {
           this.addFloatingText(boss.x - 20, boss.y - 18, `🛡 バリア変化！今は${cInfo.icon}${cInfo.name}！`, cInfo.color);
           this.spawnBurst(boss.x + boss.w / 2, boss.y + boss.h / 2, cInfo.color, 12);
           sfx.play('zap');
+          // 魔導書が開き、必要な図形の点がガイド表示される(速さの勝負)
+          if (window.puzzles) puzzles.setGuide(boss.barrier);
         }
         // ボスの氷結溜め攻撃(2秒の予告のあとパズルを2マス凍らせる)
         if (boss.charging > 0) {
@@ -3257,6 +3125,7 @@ class ActionGame {
   // 演出の更新(パーティクル・残像・フローティング文字・画面揺れ・フラッシュ・背景モート)
   updateFx(dtFrames = 1) {
     this.fxTime += dtFrames;
+    if (window.puzzles) puzzles.tickGlow(dtFrames);
     if (this.flashLife > 0) this.flashLife -= dtFrames;
     if (this.shake > 0) this.shake *= 0.85;
     this.particles = this.particles.filter(pt => { pt.x += pt.vx; pt.y += pt.vy; pt.vy += (pt.grav ?? 0.12); return --pt.life > 0; });
@@ -3303,25 +3172,23 @@ class ActionGame {
     }
   }
 
-  // 最終ランク評価: タイム・残HP・最大連鎖・パズル手数の4項目(S=4〜C=1)の平均で決める
+  // 最終ランク評価: タイム・残HP・描画ミス数の3項目(S=4〜C=1)の平均で決める
   calcFinalRank() {
     const timeSec = Math.floor(this.playFrames / 60);
     const hp = this.player ? this.player.hp : 0;
     const maxHp = this.player ? this.player.maxHp : 5;
-    const maxChain = window.puzzles ? puzzles.maxChain : 0;
-    const moves = window.puzzles ? puzzles.moveCount : 0;
+    const misses = window.puzzles ? puzzles.misses : 0;
     const rankOf = (v) => v >= 4 ? 'S' : v >= 3 ? 'A' : v >= 2 ? 'B' : 'C';
-    // 4ステージ分の目安(3ステージ時の4/3倍: タイムS 6:40/A 10:40/B 16:00、手数S 110/A 160/B 240)
+    // 4ステージ分の目安(タイムS 6:40/A 10:40/B 16:00、描画ミスS 0/A 2以下/B 5以下)
     const timeScore = timeSec <= 400 ? 4 : timeSec <= 640 ? 3 : timeSec <= 960 ? 2 : 1;
     // HP評価は最大HPに対する残り(被弾数)で決める: 無傷S・1被弾A・2被弾B・3被弾以上C
     const hpScore = hp >= maxHp ? 4 : hp >= maxHp - 1 ? 3 : hp >= maxHp - 2 ? 2 : 1;
-    const chainScore = maxChain >= 4 ? 4 : maxChain >= 3 ? 3 : maxChain >= 2 ? 2 : 1;
-    const moveScore = moves <= 110 ? 4 : moves <= 160 ? 3 : moves <= 240 ? 2 : 1;
-    const avg = (timeScore + hpScore + chainScore + moveScore) / 4;
+    const missScore = misses === 0 ? 4 : misses <= 2 ? 3 : misses <= 5 ? 2 : 1;
+    const avg = (timeScore + hpScore + missScore) / 3;
     const rank = avg >= 3.5 ? 'S' : avg >= 2.5 ? 'A' : avg >= 1.5 ? 'B' : 'C';
     const mm = String(Math.floor(timeSec / 60)).padStart(2, '0');
     const ss = String(timeSec % 60).padStart(2, '0');
-    return { rank, timeStr: `${mm}:${ss}`, timeRank: rankOf(timeScore), hpRank: rankOf(hpScore), chainRank: rankOf(chainScore), moveRank: rankOf(moveScore), maxChain, moves, hp, maxHp };
+    return { rank, timeStr: `${mm}:${ss}`, timeRank: rankOf(timeScore), hpRank: rankOf(hpScore), missRank: rankOf(missScore), misses, hp, maxHp };
   }
 
   loadHighScore() {
@@ -3377,9 +3244,8 @@ class ActionGame {
   winStage() {
     this.running = false;
     this.stageCleared = true;
-    this.setPuzzlePaused(false);
     if (window.puzzles) puzzles.setActive(false);
-    // クリア後に残っているお邪魔ブロックは全部消す(次のステージはきれいな盤面から)
+    // クリア後に残っているお邪魔点と氷結は全部消す(次のステージはきれいな状態から)
     if (window.puzzles) puzzles.clearAllJunk();
     this.spawnConfetti();
     this.screenFlash('#fde047', 10);
@@ -3391,7 +3257,7 @@ class ActionGame {
     const isLast = this.stageIndex === STAGES.length - 1;
     if (isLast) this.lastTotalScore = this.totalScore();
     // クリア報酬の表示文(ランク計算は報酬の回復より先に行うので、HPランクは回復前のHPで決まる)
-    const rewardLine = `🎁 クリア報酬：<b style="color:#4ade80">HP全回復</b> ＋ 全形態の能力時間<b style="color:#fde047">+5秒</b> ＋ EXP<b style="color:#7dd3fc">+50</b>`;
+    const rewardLine = `🎁 クリア報酬：<b style="color:#4ade80">HP全回復</b> ＋ EXP<b style="color:#7dd3fc">+50</b>`;
     let finalDesc = '';
     if (isLast) {
       const r = this.calcFinalRank();
@@ -3404,18 +3270,14 @@ class ActionGame {
         `全ステージ制覇おめでとうございます！<br><b style="color:#7dd3fc">FINAL RESULT</b><br>` +
         stageLines + '<br>' +
         `最終トータルスコア: <b style="color:#fde047;font-size:1.15rem">${this.totalScore()} pts</b><br>` +
-        `TIME ${r.timeStr}(${r.timeRank}) ／ HP ${r.hp}/${r.maxHp}(${r.hpRank})<br>最大連鎖 ${r.maxChain}(${r.chainRank}) ／ パズル手数 ${r.moves}(${r.moveRank})<br>` +
+        `TIME ${r.timeStr}(${r.timeRank}) ／ HP ${r.hp}/${r.maxHp}(${r.hpRank})<br>描画ミス ${r.misses}(${r.missRank})<br>` +
         `ランク: <b style="color:#fde047;font-size:1.4rem">${r.rank}</b>　${bestLine}<br>` +
         rewardLine;
     }
-    // ステージクリア報酬: HP全回復 + 全形態の能力時間+5秒(上限30秒) + EXP+50
-    // 次のステージへ引き継がれる(ランク計算のあとで渡す)
+    // ステージクリア報酬: HP全回復 + EXP+50(ランク計算のあとで渡す)
     const p = this.player;
     if (p) {
       p.hp = p.maxHp;
-      for (let fid = 1; fid <= 5; fid++) {
-        p.timers[fid] = Math.min(MAX_FORM_FRAMES, p.timers[fid] + 5 * 60);
-      }
     }
     this.gainExp(50);
     this.renderFormBar();
@@ -3734,6 +3596,15 @@ class ActionGame {
 
       ctx.fillStyle = bodyColor;
       ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 6); ctx.fill();
+      // 2柱目が憑依中はその色の輪とアイコンで示す
+      if (p.spirits && p.spirits.length >= 2) {
+        const c2 = COLORS[p.spirits[1].formId - 1];
+        ctx.strokeStyle = c2.color; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, 19, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 1;
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(COLORS[p.spirits[0].formId - 1].icon + c2.icon, p.x - 2, p.y - 8);
+      }
 
       if (p.form === 1) {
         ctx.fillStyle = '#fff'; ctx.beginPath();
@@ -3794,14 +3665,6 @@ class ActionGame {
       ctx.strokeRect(3, 3, W - 6, H - 6);
       ctx.lineWidth = 1;
     }
-    // パズル操作中は左上にスロー表示
-    if (this.puzzlePaused && this.running) {
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.fillRect(8, 8, 112, 24);
-      ctx.fillStyle = '#7dd3fc';
-      ctx.font = 'bold 13px sans-serif';
-      ctx.fillText('🐢 スロー 0.2x', 14, 25);
-    }
   }
 
   loop() {
@@ -3810,8 +3673,7 @@ class ActionGame {
     this.lastFrameTime = now;
     // 実時間ベース: 60fps換算の経過フレーム数(カクつき・タブ復帰の暴走を防ぐため最大6フレーム)
     const dtFrames = Math.max(0, Math.min(dtMs / (1000 / 60), 6));
-    // ポーズ画面(パズル操作中のスロー)ではタイムが止まる
-    if (this.running && !this.puzzlePaused) this.playFrames += dtFrames;
+    if (this.running) this.playFrames += dtFrames;
     // ヒットストップ: 攻撃が決まった瞬間だけ世界を止めて演出だけ進める
     if (this.hitStop > 0) {
       this.hitStop -= dtFrames;
@@ -3827,7 +3689,7 @@ class ActionGame {
 /* =========================================================
    6. BOOTSTRAP
    ========================================================= */
-window.puzzles = new MatchPuzzleManager();
+window.puzzles = new GrimoireManager();
 window.game = new ActionGame();
 </script>
 </body>
