@@ -191,6 +191,61 @@
     backdrop-filter: blur(1px);
   }
   .grimoire-overlay.hidden { display: none; }
+  /* Opening/closing show: the book pops open with a golden flash and
+     settles in ~0.3s. Only scale/translate/opacity are animated, so the
+     canvas rect mapping used for drawing coordinates stays exact and the
+     player can start tracing mid-animation. */
+  .grimoire-overlay.opening { animation: grimoireBackdropIn 0.3s ease-out; }
+  .grimoire-overlay.opening .grimoire-panel { animation: grimoireOpen 0.3s cubic-bezier(0.16, 1.45, 0.3, 1); }
+  @keyframes grimoireBackdropIn {
+    0% { background: rgba(253, 224, 71, 0); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
+    28% { background: rgba(253, 224, 71, 0.22); box-shadow: inset 0 0 90px rgba(253, 224, 71, 0.55); }
+    100% { background: rgba(5, 8, 15, 0.28); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
+  }
+  @keyframes grimoireOpen {
+    0% {
+      opacity: 0;
+      transform: scale(0.76) translateY(22px);
+      border-color: rgba(254, 240, 138, 1);
+      box-shadow: 0 0 0 rgba(253, 224, 71, 0), inset 0 0 70px rgba(253, 224, 71, 0.55);
+    }
+    52% {
+      opacity: 1;
+      transform: scale(1.09) translateY(-4px);
+      border-color: rgba(254, 240, 138, 0.98);
+      box-shadow: 0 0 96px rgba(253, 224, 71, 0.8), 0 0 40px rgba(192, 132, 252, 0.45), inset 0 0 40px rgba(56, 189, 248, 0.16);
+    }
+    78% {
+      transform: scale(0.985) translateY(1px);
+      box-shadow: 0 0 60px rgba(253, 224, 71, 0.5), inset 0 0 32px rgba(56, 189, 248, 0.1);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      border-color: rgba(125, 211, 252, 0.58);
+      box-shadow: 0 18px 48px rgba(0,0,0,0.52), inset 0 0 28px rgba(56,189,248,0.08);
+    }
+  }
+  .grimoire-overlay.closing { pointer-events: none; animation: grimoireBackdropOut 0.15s ease-in forwards; }
+  .grimoire-overlay.closing .grimoire-panel { animation: grimoireClose 0.15s ease-in forwards; }
+  @keyframes grimoireBackdropOut {
+    0% { background: rgba(5, 8, 15, 0.28); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
+    35% { background: rgba(253, 224, 71, 0.14); box-shadow: inset 0 0 70px rgba(253, 224, 71, 0.4); }
+    100% { background: rgba(5, 8, 15, 0); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
+  }
+  @keyframes grimoireClose {
+    0% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+      border-color: rgba(254, 240, 138, 0.9);
+      box-shadow: 0 0 70px rgba(253, 224, 71, 0.55), inset 0 0 36px rgba(253, 224, 71, 0.25);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(0.84) translateY(14px);
+      box-shadow: 0 0 0 rgba(253, 224, 71, 0), inset 0 0 0 rgba(253, 224, 71, 0);
+    }
+  }
   .grimoire-panel {
     width: min(430px, 94%);
     max-height: 96%;
@@ -717,6 +772,26 @@ class SoundEngine {
     btn.textContent = this.enabled ? '🔊 SE ON' : '🔇 SE OFF';
     btn.classList.toggle('active', this.enabled);
   }
+  // ページをめくる音: ホワイトノイズを帯域通過フィルタで掃く
+  pageFlip(now, dur, fromFreq, toFreq, peak) {
+    const len = Math.max(1, Math.ceil(this.ctx.sampleRate * dur));
+    const buffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.1;
+    filter.frequency.setValueAtTime(fromFreq, now);
+    filter.frequency.exponentialRampToValueAtTime(toFreq, now + dur * 0.65);
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(peak, now + dur * 0.3);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+    src.start(now); src.stop(now + dur);
+  }
   play(type, combo = 1) {
     if (!this.enabled) return;
     this.init();
@@ -826,6 +901,57 @@ class SoundEngine {
         });
         return;
       }
+      case 'grimoireOpen': {
+        // 魔導書が開く: ページめくり+風切り+きらめき上昇アルペジオ+低い魔法のうなり
+        this.pageFlip(now, 0.34, 420, 3200, 0.16);
+        this.pageFlip(now + 0.02, 0.42, 180, 900, 0.07);
+        [1046, 1318, 1568, 2093, 2637, 3136].forEach((f, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'sine';
+          o.connect(g); g.connect(this.ctx.destination);
+          o.frequency.setValueAtTime(f, now + 0.04 + i * 0.045);
+          g.gain.setValueAtTime(0.085, now + 0.04 + i * 0.045);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.04 + i * 0.045 + 0.3);
+          o.start(now + 0.04 + i * 0.045); o.stop(now + 0.04 + i * 0.045 + 0.31);
+        });
+        const hum = this.ctx.createOscillator();
+        const humGain = this.ctx.createGain();
+        hum.type = 'sine';
+        hum.connect(humGain); humGain.connect(this.ctx.destination);
+        hum.frequency.setValueAtTime(98, now);
+        hum.frequency.exponentialRampToValueAtTime(196, now + 0.4);
+        humGain.gain.setValueAtTime(0.0001, now);
+        humGain.gain.exponentialRampToValueAtTime(0.055, now + 0.12);
+        humGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        hum.start(now); hum.stop(now + 0.49);
+        return;
+      }
+      case 'grimoireClose': {
+        // 魔導書が閉じる: ページ音+下降アルペジオ+低い魔法のうなり(対になる形)
+        this.pageFlip(now, 0.18, 2000, 500, 0.09);
+        [2637, 2093, 1568, 1175, 880].forEach((f, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'sine';
+          o.connect(g); g.connect(this.ctx.destination);
+          o.frequency.setValueAtTime(f, now + i * 0.04);
+          g.gain.setValueAtTime(0.06, now + i * 0.04);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.2);
+          o.start(now + i * 0.04); o.stop(now + i * 0.04 + 0.21);
+        });
+        const hum = this.ctx.createOscillator();
+        const humGain = this.ctx.createGain();
+        hum.type = 'sine';
+        hum.connect(humGain); humGain.connect(this.ctx.destination);
+        hum.frequency.setValueAtTime(196, now);
+        hum.frequency.exponentialRampToValueAtTime(98, now + 0.22);
+        humGain.gain.setValueAtTime(0.0001, now);
+        humGain.gain.exponentialRampToValueAtTime(0.04, now + 0.06);
+        humGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        hum.start(now); hum.stop(now + 0.27);
+        return;
+      }
       case 'win':
         [523, 659, 784, 1046].forEach((f, i) => {
           const o = this.ctx.createOscillator();
@@ -867,6 +993,12 @@ const CONTRACT_FRAMES = 900;
    中心以外の辺は中心から約34離れているので、吸着半径27では誤って中心を拾わない。
    ========================================================= */
 const GRIMOIRE_W = 300, GRIMOIRE_H = 290, GRIMOIRE_SNAP = 27;
+// 魔導書の開閉演出: 開く約0.3秒(18F)/閉じる約0.15秒(9F)。演出中も描画できる。
+const GRIMOIRE_OPEN_FX_FRAMES = 18;
+const GRIMOIRE_CLOSE_FX_FRAMES = 9;
+// 開く演出の規模: 精霊5色の粒子48個(残像付き)と三重の魔法陣
+const GRIMOIRE_FX_PARTICLES = 48;
+const GRIMOIRE_FX_RINGS = 3;
 const GRIMOIRE_POINTS = [
   { x: 150, y: 40 }, { x: 257, y: 117 }, { x: 216, y: 243 },
   { x: 84, y: 243 }, { x: 43, y: 117 }, { x: 150, y: 152 }
@@ -902,6 +1034,8 @@ class GrimoireManager {
     this.glowReason = '';
     this.grimoireOpen = false;      // アクション画面上に魔導書が出現しているか
     this.autoCloseFrames = 0;       // 精霊解放時の短い演出表示を自動で閉じるまでの残りフレーム
+    this.openFxFrames = 0;          // 開く演出(魔法陣・粒子・点の点灯)の残りフレーム
+    this.closeFxFrames = 0;         // 閉じる演出(フェードアウト)の残りフレーム
     this.grimoireCanvas = null;
     this.lastTraceResult = null;
     this.grimoirePoints = GRIMOIRE_POINTS;
@@ -918,11 +1052,15 @@ class GrimoireManager {
     else this.syncGrimoireOverlay();
   }
 
-  // オーバーレイとタッチ用開閉ボタンの表示を現在の開閉状態に合わせる
+  // オーバーレイとタッチ用開閉ボタンの表示を現在の開閉状態に合わせる。
+  // 閉じる演出の間はフェード表示のためオーバーレイを残す(grimoireOpen自体は即false)。
   syncGrimoireOverlay() {
     const overlay = document.getElementById('grimoireOverlay');
     if (overlay) {
-      overlay.classList.toggle('hidden', !this.grimoireOpen);
+      const visible = this.grimoireOpen || this.closeFxFrames > 0;
+      overlay.classList.toggle('hidden', !visible);
+      overlay.classList.toggle('opening', this.grimoireOpen && this.openFxFrames > 0);
+      overlay.classList.toggle('closing', !this.grimoireOpen && this.closeFxFrames > 0);
       if (overlay.setAttribute) overlay.setAttribute('aria-hidden', String(!this.grimoireOpen));
     }
     const btn = document.getElementById('btnGrimoireToggle');
@@ -936,9 +1074,17 @@ class GrimoireManager {
   }
 
   // 魔導書をアクション画面の上に出現させる。描画中もアクションは等速で進む。
+  // 閉じた状態からの出現(自動出現を含む)では開く演出と効果音を再生する。
+  // 演出の最中でも描画は始められる(座標変換は表示矩形基準で正確なまま)。
   openGrimoire(reason = '', opts = {}) {
     if (!this.active) return false;
+    const wasOpen = this.grimoireOpen;
     this.grimoireOpen = true;
+    this.closeFxFrames = 0; // 閉じる演出中なら取り消して開き直す
+    if (!wasOpen) {
+      this.openFxFrames = GRIMOIRE_OPEN_FX_FRAMES;
+      sfx.play('grimoireOpen');
+    }
     this.glowReason = reason || '';
     this.glowFrames = opts.glowFrames !== undefined ? opts.glowFrames : 360;
     this.autoCloseFrames = opts.autoCloseFrames || 0;
@@ -948,11 +1094,19 @@ class GrimoireManager {
   }
 
   // 魔導書を閉じる。描画途中なら、その一筆はミスにせず取り消す。
+  // 開閉の判定(grimoireOpen)は即座に閉じ、見た目だけ短くフェードアウトする。
   closeGrimoire() {
     const wasOpen = this.grimoireOpen;
     this.grimoireOpen = false;
     this.autoCloseFrames = 0;
     this.glowFrames = 0;
+    this.openFxFrames = 0;
+    if (wasOpen && this.active) {
+      this.closeFxFrames = GRIMOIRE_CLOSE_FX_FRAMES;
+      sfx.play('grimoireClose');
+    } else {
+      this.closeFxFrames = 0;
+    }
     this.tracing = false;
     this.traceBroken = false;
     this.trace = [];
@@ -995,6 +1149,7 @@ class GrimoireManager {
     this.guideForm = 0; this.glowFrames = 0;
     this.grimoireOpen = false;
     this.autoCloseFrames = 0;
+    this.openFxFrames = 0; this.closeFxFrames = 0;
     this.render();
     this.syncGrimoireOverlay();
     if (window.game) game.renderFormBar();
@@ -1009,6 +1164,7 @@ class GrimoireManager {
     this.guideForm = 0; this.glowFrames = 0;
     this.grimoireOpen = false;
     this.autoCloseFrames = 0;
+    this.openFxFrames = 0; this.closeFxFrames = 0;
     this.syncGrimoireOverlay();
   }
 
@@ -1112,6 +1268,13 @@ class GrimoireManager {
     this.refreshGrimoireUI();
   }
   tickGlow(dtFrames) {
+    // 閉じる演出(フェードアウト)の進行。終わったらオーバーレイを完全に消す。
+    // 自動クローズで始まった演出を同じ呼び出しで食い潰さないよう先に処理する。
+    if (!this.grimoireOpen && this.closeFxFrames > 0) {
+      this.closeFxFrames = Math.max(0, this.closeFxFrames - dtFrames);
+      this.drawGrimoire();
+      if (this.closeFxFrames <= 0) this.syncGrimoireOverlay();
+    }
     if (this.glowFrames > 0) {
       this.glowFrames -= dtFrames;
       if (this.glowFrames <= 0) {
@@ -1123,6 +1286,12 @@ class GrimoireManager {
     if (this.grimoireOpen && this.autoCloseFrames > 0 && !this.tracing) {
       this.autoCloseFrames -= dtFrames;
       if (this.autoCloseFrames <= 0) this.closeGrimoire();
+    }
+    // 開く演出(魔法陣・粒子・点の点灯)の進行。演出中も描画は可能。
+    if (this.grimoireOpen && this.openFxFrames > 0) {
+      this.openFxFrames = Math.max(0, this.openFxFrames - dtFrames);
+      this.drawGrimoire();
+      if (this.openFxFrames <= 0) this.syncGrimoireOverlay();
     }
   }
 
@@ -1280,12 +1449,174 @@ class GrimoireManager {
     this.drawGrimoire();
   }
 
+  // 開く演出の装飾描画: 閃光・三重の魔法陣・五芒星・光のスイープ・
+  // 精霊5色の粒子(残像付き)。装飾のみで描画座標には影響しない。
+  // ガイド・お邪魔点・凍結マークはこの後に描かれるので演出に隠れない。
+  drawGrimoireOpenFx(ctx, fxP) {
+    const cx = GRIMOIRE_POINTS[5].x, cy = GRIMOIRE_POINTS[5].y;
+    const fade = 1 - fxP;
+    // 放射状の閃光(開いた瞬間に中心から光が弾ける)
+    ctx.save();
+    const flashA = Math.sin(Math.min(1, fxP * 1.6) * Math.PI) * 0.5;
+    if (ctx.createRadialGradient) {
+      const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, 30 + fxP * 150);
+      grad.addColorStop(0, 'rgba(254, 240, 138, ' + flashA.toFixed(3) + ')');
+      grad.addColorStop(0.55, 'rgba(253, 224, 71, ' + (flashA * 0.45).toFixed(3) + ')');
+      grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = grad;
+    } else {
+      ctx.fillStyle = 'rgba(253, 224, 71, ' + (flashA * 0.5).toFixed(3) + ')';
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, 30 + fxP * 150, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // 三重の魔法陣(輪ごとに逆回転。外輪はルーン風の刻み付き)
+    const ringSpecs = [
+      { r: 26 + fxP * 122, color: '#fde047', width: 3, alpha: 0.75, dash: null, rot: fxP * 1.1, ticks: 24 },
+      { r: 18 + fxP * 97, color: '#7dd3fc', width: 2.2, alpha: 0.6, dash: [12, 7], rot: -fxP * 1.7, ticks: 0 },
+      { r: 11 + fxP * 72, color: '#c084fc', width: 2, alpha: 0.65, dash: [4, 6], rot: fxP * 2.4, ticks: 12 }
+    ];
+    ringSpecs.forEach(spec => {
+      ctx.save();
+      ctx.globalAlpha = spec.alpha * fade;
+      ctx.strokeStyle = spec.color;
+      ctx.lineWidth = spec.width;
+      if (spec.dash) ctx.setLineDash(spec.dash);
+      ctx.beginPath(); ctx.arc(cx, cy, spec.r, spec.rot, spec.rot + Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      // ルーン風の刻み(輪の内側へ伸びる短い線。長さにばらつき)
+      for (let i = 0; i < spec.ticks; i++) {
+        const ang = (i / spec.ticks) * Math.PI * 2 + spec.rot;
+        const len = 5 + (i % 3) * 3.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * (spec.r - len), cy + Math.sin(ang) * (spec.r - len));
+        ctx.lineTo(cx + Math.cos(ang) * (spec.r + 2), cy + Math.sin(ang) * (spec.r + 2));
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+    // 五芒星が光って描かれる(点の位置を結ぶ線が順に伸びる)
+    ctx.save();
+    const starOrder = [0, 2, 4, 1, 3, 0];
+    const starTotal = Math.min(1, fxP * 1.5) * (starOrder.length - 1);
+    ctx.globalAlpha = 0.75 * Math.pow(fade, 0.7);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let s = 0; s < starOrder.length - 1; s++) {
+      const seg = Math.max(0, Math.min(1, starTotal - s));
+      if (seg <= 0) break;
+      const a = GRIMOIRE_POINTS[starOrder[s]], b = GRIMOIRE_POINTS[starOrder[s + 1]];
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(a.x + (b.x - a.x) * seg, a.y + (b.y - a.y) * seg);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 0.95 * Math.pow(fade, 0.7);
+    ctx.strokeStyle = '#fef9c3';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
+    // 光の帯がパネルを横切るスイープ(ページをめくる光)
+    ctx.save();
+    const sweepX = -90 + fxP * (GRIMOIRE_W + 180);
+    const sweep = ctx.createLinearGradient(sweepX - 55, 0, sweepX + 55, 0);
+    sweep.addColorStop(0, 'rgba(254, 240, 138, 0)');
+    sweep.addColorStop(0.5, 'rgba(254, 240, 138, ' + (0.34 * fade).toFixed(3) + ')');
+    sweep.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = sweep;
+    const slant = 46;
+    ctx.beginPath();
+    ctx.moveTo(sweepX - 55 + slant, -10);
+    ctx.lineTo(sweepX + 55 + slant, -10);
+    ctx.lineTo(sweepX + 55 - slant, GRIMOIRE_H + 10);
+    ctx.lineTo(sweepX - 55 - slant, GRIMOIRE_H + 10);
+    ctx.fill();
+    ctx.restore();
+    // 精霊5色の粒子(中心から放射状に飛ぶ十字の星。残像3段付き)
+    for (let i = 0; i < GRIMOIRE_FX_PARTICLES; i++) {
+      const ang = i * 2.399963 + fxP * 0.7;
+      const speed = 64 + (i % 7) * 15 + (i % 3) * 9;
+      const size = 1.3 + (i % 4) * 0.75;
+      const color = COLORS[i % COLORS.length].color;
+      for (let trail = 3; trail >= 0; trail--) {
+        const tp = Math.max(0, fxP - trail * 0.055);
+        const dist = 14 + tp * speed;
+        const x = cx + Math.cos(ang) * dist;
+        const y = cy + Math.sin(ang) * dist * 0.92;
+        const r = size * (1 - trail * 0.18);
+        ctx.save();
+        ctx.globalAlpha = 0.95 * fade * (1 - trail * 0.26);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(x - r * 2.1, y); ctx.lineTo(x + r * 2.1, y);
+        ctx.moveTo(x, y - r * 2.1); ctx.lineTo(x, y + r * 2.1);
+        ctx.stroke();
+        if (trail === 0) {
+          ctx.fillStyle = '#fef9c3';
+          ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+    // 画面の縁が金色に光る縁取り
+    ctx.save();
+    ctx.globalAlpha = 0.85 * Math.sin(Math.min(1, fxP * 1.25) * Math.PI);
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(2, 2, GRIMOIRE_W - 4, GRIMOIRE_H - 4);
+    ctx.globalAlpha *= 0.45;
+    ctx.lineWidth = 7;
+    ctx.strokeRect(5, 5, GRIMOIRE_W - 10, GRIMOIRE_H - 10);
+    ctx.restore();
+  }
+
+  // 閉じる演出の装飾描画: 精霊5色の粒子が中心へ吸い込まれ、輪が縮む。
+  drawGrimoireCloseFx(ctx, fxP) {
+    const cx = GRIMOIRE_POINTS[5].x, cy = GRIMOIRE_POINTS[5].y;
+    const fade = 1 - fxP;
+    ctx.save();
+    ctx.globalAlpha = 0.7 * fade;
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(cx, cy, 10 + fade * 128, -fxP * 1.4, -fxP * 1.4 + Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.5 * fade;
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.8;
+    ctx.setLineDash([10, 7]);
+    ctx.beginPath(); ctx.arc(cx, cy, 8 + fade * 96, fxP * 2, fxP * 2 + Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+    for (let i = 0; i < 32; i++) {
+      const ang = i * 2.399963 - fxP * 0.9;
+      const dist = 8 + Math.pow(fade, 1.5) * (66 + (i % 6) * 15);
+      const x = cx + Math.cos(ang) * dist;
+      const y = cy + Math.sin(ang) * dist * 0.92;
+      const r = (1.3 + (i % 4) * 0.7) * (0.4 + fade * 0.6);
+      ctx.save();
+      ctx.globalAlpha = 0.9 * fade;
+      ctx.strokeStyle = COLORS[i % COLORS.length].color;
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(x - r * 2.1, y); ctx.lineTo(x + r * 2.1, y);
+      ctx.moveTo(x, y - r * 2.1); ctx.lineTo(x, y + r * 2.1);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   drawGrimoire() {
     const canvas = this.grimoireCanvas;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (ctx.clearRect) ctx.clearRect(0, 0, GRIMOIRE_W, GRIMOIRE_H);
-    // ガイド(必要な図形を薄く表示)
+    // 開く演出の進行度(0→1)。終わっていれば1(通常描画)。
+    const fxP = this.openFxFrames > 0 ? 1 - this.openFxFrames / GRIMOIRE_OPEN_FX_FRAMES : 1;
+    if (fxP < 1) this.drawGrimoireOpenFx(ctx, fxP);
+    // 閉じる演出中は粒子が中心へ吸い込まれる(ガイド等はこの後に描く)
+    if (!this.grimoireOpen && this.closeFxFrames > 0) {
+      this.drawGrimoireCloseFx(ctx, 1 - this.closeFxFrames / GRIMOIRE_CLOSE_FX_FRAMES);
+    }
+    // ガイド(必要な図形を薄く表示)。開く演出に隠れないよう常にはっきり描く。
     if (this.guideForm >= 1 && this.guideForm <= 5) {
       const c = COLORS[this.guideForm - 1];
       const seq = SHAPE_TRACES[this.guideForm];
@@ -1327,11 +1658,13 @@ class GrimoireManager {
       ctx.stroke();
       ctx.restore();
     });
-    // 光の点
+    // 光の点(開く演出中は順に灯る。ガイドの輪と氷結マークは常にはっきり表示)
     GRIMOIRE_POINTS.forEach((pt, i) => {
       const frozen = this.frozenPoints.has(i);
       const inTrace = this.trace.includes(i);
       const inGuide = this.guideForm >= 1 && SHAPE_TRACES[this.guideForm].includes(i);
+      // 点灯の進み具合: 点ごとに少しずらして灯る(全点が演出の前半で点灯完了)
+      const lit = fxP >= 1 ? 1 : Math.max(0, Math.min(1, (fxP - i * 0.08) / 0.18));
       ctx.save();
       if (inGuide) {
         ctx.strokeStyle = COLORS[this.guideForm - 1].color;
@@ -1340,11 +1673,31 @@ class GrimoireManager {
         ctx.beginPath(); ctx.arc(pt.x, pt.y, 16, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 1;
       }
+      if (lit > 0 && lit < 1) {
+        // 灯る瞬間の光の輪+放射状の光線
+        ctx.strokeStyle = '#fde047';
+        ctx.globalAlpha = (1 - lit) * 0.7;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 10 + lit * 16, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = (1 - lit) * 0.85;
+        ctx.lineWidth = 2;
+        for (let ray = 0; ray < 8; ray++) {
+          const ang = (ray / 8) * Math.PI * 2 + i * 0.4;
+          const r0 = 12 + lit * 6, r1 = r0 + 6 + lit * 20;
+          ctx.beginPath();
+          ctx.moveTo(pt.x + Math.cos(ang) * r0, pt.y + Math.sin(ang) * r0);
+          ctx.lineTo(pt.x + Math.cos(ang) * r1, pt.y + Math.sin(ang) * r1);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalAlpha = 0.25 + 0.75 * lit;
       ctx.fillStyle = frozen ? '#7dd3fc' : inTrace ? '#fde047' : '#e2e8f0';
       ctx.beginPath(); ctx.arc(pt.x, pt.y, i === 5 ? 8 : 10, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = frozen ? '#0369a1' : '#64748b';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(pt.x, pt.y, i === 5 ? 8 : 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
       if (frozen) {
         ctx.fillStyle = '#e0f2fe';
         ctx.font = 'bold 13px sans-serif';
