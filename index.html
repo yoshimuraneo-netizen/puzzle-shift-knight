@@ -952,6 +952,21 @@ class SoundEngine {
         hum.start(now); hum.stop(now + 0.27);
         return;
       }
+      case 'thaw': {
+        // 凍った点をタップで解凍: 氷が割れる音+明るいきらめき2音
+        this.pageFlip(now, 0.12, 3200, 6400, 0.1);
+        [1568, 2093].forEach((f, i) => {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = 'sine';
+          o.connect(g); g.connect(this.ctx.destination);
+          o.frequency.setValueAtTime(f, now + i * 0.05);
+          g.gain.setValueAtTime(0.09, now + i * 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.2);
+          o.start(now + i * 0.05); o.stop(now + i * 0.05 + 0.21);
+        });
+        return;
+      }
       case 'win':
         [523, 659, 784, 1046].forEach((f, i) => {
           const o = this.ctx.createOscillator();
@@ -996,6 +1011,8 @@ const GRIMOIRE_W = 300, GRIMOIRE_H = 290, GRIMOIRE_SNAP = 27;
 // 魔導書の開閉演出: 開く約0.3秒(18F)/閉じる約0.15秒(9F)。演出中も描画できる。
 const GRIMOIRE_OPEN_FX_FRAMES = 18;
 const GRIMOIRE_CLOSE_FX_FRAMES = 9;
+// タップ解凍の演出(氷が割れる輪と破片): 約0.23秒
+const GRIMOIRE_THAW_FX_FRAMES = 14;
 // 開く演出の規模: 精霊5色の粒子48個(残像付き)と三重の魔法陣
 const GRIMOIRE_FX_PARTICLES = 48;
 const GRIMOIRE_FX_RINGS = 3;
@@ -1026,6 +1043,7 @@ class GrimoireManager {
     this.junkPoints = [];           // 魔導書に落ちたお邪魔点 {id,x,y}(上限8・クリックで破棄)
     this.junkSeq = 0;
     this.frozenPoints = new Set();  // 氷結中の魔導書の点index
+    this.thawFx = [];               // 解凍演出中の点 {index, frames}
     this.trace = [];                // 描画中の点index列
     this.tracing = false;
     this.traceBroken = false;       // お邪魔点/凍った点で描画が途切れた直後
@@ -1145,6 +1163,7 @@ class GrimoireManager {
   resetForStage(stageIndex) {
     this.junkPoints = [];
     this.frozenPoints = new Set();
+    this.thawFx = [];
     this.trace = []; this.tracing = false; this.traceBroken = false;
     this.guideForm = 0; this.glowFrames = 0;
     this.grimoireOpen = false;
@@ -1160,6 +1179,7 @@ class GrimoireManager {
     this.misses = 0;
     this.junkPoints = [];
     this.frozenPoints = new Set();
+    this.thawFx = [];
     this.trace = []; this.tracing = false; this.traceBroken = false;
     this.guideForm = 0; this.glowFrames = 0;
     this.grimoireOpen = false;
@@ -1189,8 +1209,8 @@ class GrimoireManager {
       n++;
     }
     if (n > 0) {
-      this.showToast('🧊 魔導書の点が' + n + 'つ凍った！攻撃を当てて解凍！', '#7dd3fc');
-      this.drawGrimoire();
+      this.showToast('🧊 魔導書の点が' + n + 'つ凍った！タップか攻撃で解凍！', '#7dd3fc');
+      this.refreshGrimoireUI();
     }
     return n;
   }
@@ -1198,12 +1218,25 @@ class GrimoireManager {
   thawOne() {
     if (this.frozenPoints.size > 0) {
       const arr = [...this.frozenPoints];
-      this.frozenPoints.delete(arr[Math.floor(Math.random() * arr.length)]);
+      const idx = arr[Math.floor(Math.random() * arr.length)];
+      this.frozenPoints.delete(idx);
+      this.thawFx.push({ index: idx, frames: GRIMOIRE_THAW_FX_FRAMES });
       this.showToast('🧊 点解凍！', '#7dd3fc');
-      this.drawGrimoire();
+      this.refreshGrimoireUI();
       return true;
     }
     return false;
+  }
+  // 凍った点をタップで解凍する(お邪魔点のクリック破棄と同じ操作感)。
+  // 攻撃が通らない状況でも詰まないよう、タップだけで必ず解凍できる。
+  thawPoint(index) {
+    if (!this.frozenPoints.has(index)) return false;
+    this.frozenPoints.delete(index);
+    this.thawFx.push({ index, frames: GRIMOIRE_THAW_FX_FRAMES });
+    sfx.play('thaw');
+    this.showToast('🧊 タップで解凍！', '#7dd3fc');
+    this.refreshGrimoireUI();
+    return true;
   }
 
   // ---- お邪魔点 ----
@@ -1293,6 +1326,13 @@ class GrimoireManager {
       this.drawGrimoire();
       if (this.openFxFrames <= 0) this.syncGrimoireOverlay();
     }
+    // 解凍演出(氷が割れる輪と破片)の進行
+    if (this.thawFx.length > 0) {
+      this.thawFx = this.thawFx
+        .map(fx => ({ index: fx.index, frames: fx.frames - dtFrames }))
+        .filter(fx => fx.frames > 0);
+      this.drawGrimoire();
+    }
   }
 
   // 点列から図形を判定する(辺の集合で見るので始点・向きは自由)。成立しなければ0。
@@ -1372,6 +1412,19 @@ class GrimoireManager {
     if (!this.active || !this.grimoireOpen) return false;
     const junk = this.junkPoints.find(j => Math.hypot(j.x - x, j.y - y) < 26);
     if (junk) { this.discardJunkPoint(junk.id); return 'junk'; }
+    // 凍った点をタップしたらその場で解凍し、そのままその点から描き始められる。
+    // ドラッグで通過しただけでは解凍しない(pointerdownのときだけ)。
+    let frozenIdx = -1, frozenDist = GRIMOIRE_SNAP;
+    GRIMOIRE_POINTS.forEach((pt, i) => {
+      if (!this.frozenPoints.has(i)) return;
+      const d = Math.hypot(pt.x - x, pt.y - y);
+      if (d < frozenDist) { frozenDist = d; frozenIdx = i; }
+    });
+    if (frozenIdx >= 0) {
+      this.thawPoint(frozenIdx);
+      this.beginTrace(x, y);
+      return 'thaw';
+    }
     return this.beginTrace(x, y);
   }
   beginTrace(x, y) {
@@ -1404,7 +1457,7 @@ class GrimoireManager {
     });
     if (best < 0) return;
     if (this.frozenPoints.has(best)) {
-      this.breakTrace('frozen', '🧊 凍った点は結べない！攻撃を当てて解凍！');
+      this.breakTrace('frozen', '🧊 凍った点は結べない！タップか攻撃で解凍！');
       return;
     }
     if (this.trace[this.trace.length - 1] !== best) this.trace.push(best);
@@ -1436,6 +1489,9 @@ class GrimoireManager {
     if (this.guideForm >= 1 && this.guideForm <= 5) {
       const c = COLORS[this.guideForm - 1];
       return '🛡 バリアは' + c.icon + c.spirit + '！' + c.shapeName + '(' + c.shape + ')を描いて憑依しよう！';
+    }
+    if (this.frozenPoints.size > 0) {
+      return '🧊 凍った点はタップで解凍できるよ（攻撃を当てても1つずつ解凍）。図形を一筆で描いて精霊に憑依！';
     }
     return '図形を一筆で描いて精霊に憑依！契約15秒・描き直しで延長＋オーバードライブ。最大2柱（Z＝1柱目／X＝2柱目・合体技）。お邪魔点はクリックで破棄。';
   }
@@ -1699,9 +1755,43 @@ class GrimoireManager {
       ctx.beginPath(); ctx.arc(pt.x, pt.y, i === 5 ? 8 : 10, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
       if (frozen) {
+        // タップで解凍できる合図の破線リング
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
         ctx.fillStyle = '#e0f2fe';
         ctx.font = 'bold 13px sans-serif';
         ctx.fillText('❄', pt.x - 7, pt.y - 12);
+      }
+      ctx.restore();
+    });
+    // 解凍演出: 氷が割れる輪と飛び散る破片(タップ解凍・攻撃解凍共通)
+    this.thawFx.forEach(fx => {
+      const pt = GRIMOIRE_POINTS[fx.index];
+      const p = 1 - fx.frames / GRIMOIRE_THAW_FX_FRAMES;
+      const fade = 1 - p;
+      ctx.save();
+      ctx.globalAlpha = 0.85 * fade;
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 10 + p * 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.55 * fade;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 6 + p * 16, 0, Math.PI * 2); ctx.stroke();
+      // 氷の破片(放射状の短い線)
+      ctx.globalAlpha = 0.9 * fade;
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 2;
+      for (let s = 0; s < 8; s++) {
+        const ang = (s / 8) * Math.PI * 2 + fx.index * 0.5;
+        const r0 = 8 + p * 20, r1 = r0 + 5 + p * 7;
+        ctx.beginPath();
+        ctx.moveTo(pt.x + Math.cos(ang) * r0, pt.y + Math.sin(ang) * r0);
+        ctx.lineTo(pt.x + Math.cos(ang) * r1, pt.y + Math.sin(ang) * r1);
+        ctx.stroke();
       }
       ctx.restore();
     });
@@ -2452,7 +2542,7 @@ class ActionGame {
     }
     if (known >= 2) lines.push('<div><b style="color:#7dd3fc">💎 隠し</b>：精霊の力で上空の秘密ルートへ！</div>');
     if (extra.awaken) lines.push('<div><b style="color:#fde047">🔥 覚醒</b>：精霊解放時に自動憑依＋10秒オーバードライブ！</div>');
-    if (extra.freeze) lines.push('<div><b style="color:#7dd3fc">🧊 氷結</b>：ガーディアンやボスが魔導書の点を凍らせる。アクションの攻撃を当てると1つずつ解凍！</div>');
+    if (extra.freeze) lines.push('<div><b style="color:#7dd3fc">🧊 氷結</b>：ガーディアンやボスが魔導書の点を凍らせる。凍った点はタップで解凍できるよ！アクションの攻撃を当てても1つずつ解凍！</div>');
     if (extra.boss) lines.push('<div><b style="color:#c084fc">👑 カラーシフト・ボス</b>：弱点の色が変わる！魔導書のガイドを見て素早く図形を描き、同じ色のアクションで大ダメージ＆スタン。違う色は反撃される！お邪魔点はクリックで破棄！</div>');
     box.innerHTML = lines.join('');
   }
