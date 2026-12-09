@@ -89,7 +89,7 @@
     align-items: start;
   }
 
-  /* Action Game (centered; grimoire appears as an overlay) */
+  /* Action Game (centered; magic circle is drawn directly on it) */
   .action-card {
     background: var(--panel);
     border: 1px solid var(--border);
@@ -177,102 +177,100 @@
   }
   .overlay-banner.hidden { display: none; }
 
-  /* Grimoire overlay: summoned over the action screen with E/Tab.
-     The backdrop and panel are translucent so the real-time action
-     remains visible behind the book. */
+  /* Grimoire layer: summoned with E/Tab. There is no puzzle panel or
+     frame; the whole action screen dims and the magic circle is drawn
+     directly on it, so the real-time action remains visible behind it. */
   .grimoire-overlay {
     position: absolute;
     inset: 0;
     z-index: 4;
-    display: grid;
-    place-items: center;
-    padding: 12px;
-    background: rgba(5, 8, 15, 0.28);
-    backdrop-filter: blur(1px);
+    background: rgba(3, 6, 12, 0.58);
   }
   .grimoire-overlay.hidden { display: none; }
-  /* Opening/closing show: the book pops open with a golden flash and
-     settles in ~0.3s. Only scale/translate/opacity are animated, so the
-     canvas rect mapping used for drawing coordinates stays exact and the
-     player can start tracing mid-animation. */
+  /* Opening/closing show: the action screen dims while the magic circle
+     expands around the player with a golden flash and settles in ~0.3s.
+     The canvas transform origin follows the circle anchor, and tracing can
+     start mid-animation. */
   .grimoire-overlay.opening { animation: grimoireBackdropIn 0.3s ease-out; }
-  .grimoire-overlay.opening .grimoire-panel { animation: grimoireOpen 0.3s cubic-bezier(0.16, 1.45, 0.3, 1); }
+  .grimoire-overlay.opening .grimoire-canvas { animation: grimoireOpen 0.3s cubic-bezier(0.16, 1.45, 0.3, 1); }
   @keyframes grimoireBackdropIn {
-    0% { background: rgba(253, 224, 71, 0); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
-    28% { background: rgba(253, 224, 71, 0.22); box-shadow: inset 0 0 90px rgba(253, 224, 71, 0.55); }
-    100% { background: rgba(5, 8, 15, 0.28); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
+    0% { background: rgba(3, 6, 12, 0); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
+    28% { background: rgba(42, 34, 8, 0.42); box-shadow: inset 0 0 110px rgba(253, 224, 71, 0.42); }
+    100% { background: rgba(3, 6, 12, 0.58); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
   }
   @keyframes grimoireOpen {
-    0% {
-      opacity: 0;
-      transform: scale(0.76) translateY(22px);
-      border-color: rgba(254, 240, 138, 1);
-      box-shadow: 0 0 0 rgba(253, 224, 71, 0), inset 0 0 70px rgba(253, 224, 71, 0.55);
-    }
-    52% {
-      opacity: 1;
-      transform: scale(1.09) translateY(-4px);
-      border-color: rgba(254, 240, 138, 0.98);
-      box-shadow: 0 0 96px rgba(253, 224, 71, 0.8), 0 0 40px rgba(192, 132, 252, 0.45), inset 0 0 40px rgba(56, 189, 248, 0.16);
-    }
-    78% {
-      transform: scale(0.985) translateY(1px);
-      box-shadow: 0 0 60px rgba(253, 224, 71, 0.5), inset 0 0 32px rgba(56, 189, 248, 0.1);
-    }
-    100% {
-      opacity: 1;
-      transform: scale(1) translateY(0);
-      border-color: rgba(125, 211, 252, 0.58);
-      box-shadow: 0 18px 48px rgba(0,0,0,0.52), inset 0 0 28px rgba(56,189,248,0.08);
-    }
+    0% { opacity: 0; transform: scale(0.82); }
+    52% { opacity: 1; transform: scale(1.045); }
+    78% { transform: scale(0.992); }
+    100% { opacity: 1; transform: scale(1); }
   }
   .grimoire-overlay.closing { pointer-events: none; animation: grimoireBackdropOut 0.15s ease-in forwards; }
-  .grimoire-overlay.closing .grimoire-panel { animation: grimoireClose 0.15s ease-in forwards; }
+  .grimoire-overlay.closing .grimoire-canvas { animation: grimoireClose 0.15s ease-in forwards; }
   @keyframes grimoireBackdropOut {
-    0% { background: rgba(5, 8, 15, 0.28); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
-    35% { background: rgba(253, 224, 71, 0.14); box-shadow: inset 0 0 70px rgba(253, 224, 71, 0.4); }
-    100% { background: rgba(5, 8, 15, 0); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
+    0% { background: rgba(3, 6, 12, 0.58); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
+    35% { background: rgba(42, 34, 8, 0.34); box-shadow: inset 0 0 90px rgba(253, 224, 71, 0.32); }
+    100% { background: rgba(3, 6, 12, 0); box-shadow: inset 0 0 0 rgba(253, 224, 71, 0); }
   }
   @keyframes grimoireClose {
-    0% {
-      opacity: 1;
-      transform: scale(1) translateY(0);
-      border-color: rgba(254, 240, 138, 0.9);
-      box-shadow: 0 0 70px rgba(253, 224, 71, 0.55), inset 0 0 36px rgba(253, 224, 71, 0.25);
-    }
-    100% {
-      opacity: 0;
-      transform: scale(0.84) translateY(14px);
-      box-shadow: 0 0 0 rgba(253, 224, 71, 0), inset 0 0 0 rgba(253, 224, 71, 0);
-    }
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(0.9); }
   }
+  /* Frameless layer over the dimmed action screen. The former panel is
+     only a positioning layer now: no border, background, radius or shadow. */
   .grimoire-panel {
-    width: min(430px, 94%);
-    max-height: 96%;
-    overflow: auto;
-    padding: 10px 12px 12px;
-    border: 1px solid rgba(125, 211, 252, 0.58);
-    border-radius: 16px;
-    background: rgba(11, 15, 24, 0.74);
-    box-shadow: 0 18px 48px rgba(0,0,0,0.52), inset 0 0 28px rgba(56,189,248,0.08);
-  }
-  .grimoire-panel .puzzle-info { background: rgba(15, 19, 29, 0.58); }
-  .grimoire-panel .board-stage {
-    min-height: 0;
-    padding: 4px 0 0;
-    background: transparent;
+    position: absolute;
+    inset: 0;
     border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     overflow: visible;
   }
-  .grimoire-panel .match-toast { top: 2px; }
-  .grimoire-panel .match-toast.show { top: 8px; }
-  .grimoire-footer {
-    margin-top: 8px;
-    text-align: center;
-    font-size: 0.72rem;
-    line-height: 1.45;
-    color: #cbd5e1;
+  .grimoire-panel .puzzle-info {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    right: 12px;
+    z-index: 3;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
   }
+  .grimoire-panel .puzzle-info h3 { display: none; }
+  .grimoire-panel .puzzle-info p {
+    max-width: 78%;
+    margin: 0 auto;
+    text-align: center;
+    color: #e2e8f0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-shadow: 0 1px 3px #000, 0 0 12px rgba(0,0,0,0.9);
+  }
+  .grimoire-panel #btnCloseGrimoire {
+    position: absolute;
+    top: -2px;
+    right: 0;
+    padding: 4px 6px;
+    border: 0;
+    background: transparent;
+    color: #e2e8f0;
+    font-size: 1rem;
+    text-shadow: 0 1px 3px #000, 0 0 12px rgba(0,0,0,0.9);
+    pointer-events: auto;
+  }
+  .grimoire-panel .board-stage {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .grimoire-panel .match-toast { top: 34px; }
+  .grimoire-panel .match-toast.show { top: 42px; }
   .touch-btn.grimoire-toggle { border-color: #fde047; color: #fef9c3; }
   .touch-btn.grimoire-toggle.active { background: #713f12; border-color: #fde047; color: #fff; }
   .touch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -410,12 +408,12 @@
     cursor: pointer; touch-action: none;
   }
 
-  /* Grimoire panel contents (inside the action-screen overlay) */
+  /* Frameless grimoire caption over the dimmed action screen */
   .puzzle-info {
-    background: #0f131d;
-    border: 1px solid #242e42;
-    border-radius: 8px;
-    padding: 8px 10px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -424,31 +422,31 @@
   .puzzle-info h3 { margin: 0 0 2px; font-size: 0.9rem; color: #7dd3fc; }
   .puzzle-info p { margin: 0; font-size: 0.73rem; color: var(--muted); line-height: 1.35; }
 
-  /* Grimoire board stage */
+  /* Frameless magic-circle stage covering the action screen */
   .board-stage {
     position: relative;
-    background: #0b0f18;
-    border: 1px solid #253046;
-    border-radius: 10px;
-    padding: 12px;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-height: 318px;
-    overflow: hidden;
+    min-height: 0;
+    overflow: visible;
   }
   .match-toast {
     position: absolute;
     top: -32px;
     left: 50%;
     transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.94);
-    border: 1px solid #fff;
-    padding: 4px 12px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 800;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: 0.85rem;
+    font-weight: 900;
+    text-shadow: 0 1px 3px #000, 0 0 14px rgba(0,0,0,0.95);
     pointer-events: none;
     z-index: 10;
     opacity: 0;
@@ -644,15 +642,58 @@
     .form-slot .slot-status { font-size: 10px; color: #94a3b8; margin-top: 2px; }
     .form-slot { cursor: default; }
     /* ---- 魔導書(図形描きで憑依) ---- */
-    .grimoire-wrap { text-align: center; }
-    .grimoire-canvas { width: min(330px, 100%, 56vh); height: auto; background: radial-gradient(circle at 50% 45%, rgba(30,41,59,.68), rgba(11,15,24,.78) 72%); border: 1px solid rgba(100,116,139,.85); border-radius: 12px; touch-action: none; cursor: crosshair; }
-    .grimoire-canvas.glow { animation: grimoireGlow .7s ease-in-out infinite alternate; border-color: #fde047; }
-    @keyframes grimoireGlow { from { box-shadow: 0 0 6px rgba(253,224,71,.35); } to { box-shadow: 0 0 26px rgba(253,224,71,.95); } }
+    /* 魔法陣は枠のない透明キャンバスで、薄暗くなったアクション画面全体に直接描く。 */
+    .grimoire-wrap { position: absolute; inset: 0; text-align: center; }
+    .grimoire-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .grimoire-canvas.glow { animation: grimoireGlow .7s ease-in-out infinite alternate; }
+    @keyframes grimoireGlow {
+      from { filter: drop-shadow(0 0 3px rgba(253,224,71,.35)); }
+      to { filter: drop-shadow(0 0 10px rgba(253,224,71,.95)); }
+    }
     .grimoire-canvas.shake { animation: grimoireShake .25s ease; }
     @keyframes grimoireShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
-    .grimoire-shapes { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 8px; font-size: .72rem; }
-    .grimoire-shape { border: 1px solid #334155; border-radius: 999px; padding: 2px 8px; background: #101520; }
+    .grimoire-shapes {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 7px;
+      z-index: 2;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      justify-content: center;
+      align-items: center;
+      font-size: .72rem;
+      font-weight: 700;
+      pointer-events: auto;
+      text-shadow: 0 1px 3px #000, 0 0 12px rgba(0,0,0,0.9);
+    }
+    .grimoire-shape {
+      border: 0; padding: 2px 1px; background: transparent;
+      font: inherit; cursor: pointer; opacity: .82;
+      text-shadow: inherit;
+    }
+    .grimoire-shape:hover:not(:disabled) { opacity: 1; }
+    .grimoire-shape.active {
+      opacity: 1; text-decoration: underline;
+      text-decoration-color: #fcd34d; text-underline-offset: 4px;
+    }
     .grimoire-shape.locked { opacity: .45; }
+    .grimoire-shape:disabled { opacity: .35; cursor: default; }
+    .grimoire-shape.control { color: #e2e8f0; }
+    .grimoire-shape.refresh { color: rgba(253, 230, 138, .9); }
 </style>
 </head>
 <body>
@@ -703,17 +744,13 @@
           <div class="puzzle-info">
             <div>
               <h3 id="puzzleTitle">📖 魔導書</h3>
-              <p id="puzzleDesc">図形を一筆で描いて精霊に憑依！契約15秒・描き直しで延長＋オーバードライブ。最大2柱（Z＝1柱目／X＝2柱目・合体技）。お邪魔点はクリックで破棄。</p>
+              <p id="puzzleDesc">周りの精霊たちを結んで集める</p>
             </div>
-            <button class="btn-sm" id="btnCloseGrimoire" title="魔導書を閉じる">✕ 閉じる</button>
+            <button class="btn-sm" id="btnCloseGrimoire" title="魔導書を閉じる" aria-label="魔導書を閉じる">✕</button>
           </div>
           <div class="board-stage">
             <div class="match-toast" id="matchToast"></div>
             <div id="puzzleBoard"></div>
-          </div>
-          <div class="grimoire-footer">
-            <kbd>E</kbd>/<kbd>Tab</kbd>でも開閉・図形が成立すると自動で閉じる<br>
-            開いている間も移動・ジャンプ・Z/Xは操作できる
           </div>
         </div>
       </div>
@@ -734,7 +771,7 @@
         移動: <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> |
         ジャンプ: <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> |
         アクション: <kbd>Z</kbd>(1柱目) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
-        憑依: <kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させて図形を描く(契約15秒・最大2柱) |
+        憑依: <kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させ、色付きの精霊点を結ぶ(最大2柱) |
         崖際ジャンプ＆先行入力 0.1秒対応
       </div>
       <div class="touch-controls">
@@ -967,6 +1004,32 @@ class SoundEngine {
         });
         return;
       }
+      case 'nodeConnect': {
+        // 精霊点を結ぶ音。結んだ数だけ音程が上がる。
+        const notes = [392, 440, 523.25, 587.33, 659.25, 783.99, 880];
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(notes[Math.min(Math.max(combo, 0), notes.length - 1)], now);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.13);
+        break;
+      }
+      case 'reject':
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(170, now);
+        osc.frequency.linearRampToValueAtTime(115, now + 0.14);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.17);
+        break;
+      case 'pageOpen':
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.17);
+        break;
       case 'win':
         [523, 659, 784, 1046].forEach((f, i) => {
           const o = this.ctx.createOscillator();
@@ -995,19 +1058,42 @@ const COLORS = [
   { id: 4, formId: 5, name: 'シャドウ',   spirit: 'シェイド', icon: '🌑', color: '#c084fc', actionName: '影潜り', shape: '☆', shapeName: '五芒星' }
 ];
 
-// 契約時間: 図形を描いて憑依してから15秒(900フレーム)。描き直すと15秒に回復+オーバードライブ
+// 契約時間の基準は15秒(900フレーム)。図形の出来で前後する:
+// 残像インクを避けると+2秒、交わると-2秒、同色で結ぶと+3秒。
+// 憑依中の精霊を描き直すと、算出時間の75%ぶん延長する(上限24秒)。
 const CONTRACT_FRAMES = 900;
+const CONTRACT_MAX_FRAMES = 1440;
 
 /* =========================================================
-   魔導書の点配置: 五角形の頂点5つ+中心1つ(計6点)
-   0=上 1=右上 2=右下 3=左下 4=左上 5=中心
-   どの図形も一筆で描け、辺の集合で判定するので始点・向きは自由。
-   △フレア: 0-3-2-0 / ×ソラ: 4-5-2-3-5-1(中心を通る2本の対角線+下辺)
-   ―リーフ: 4-1(上の横線。3-2の下の横線でも可)
-   □ボルト: 1-2-3-4-1(台形の四角形) / ☆シェイド: 0-2-4-1-3-0(五芒星)
-   中心以外の辺は中心から約34離れているので、吸着半径27では誤って中心を拾わない。
+   魔導書パズルは「エレメンタル・シフト」と同じ方式。
+   プレイヤーの周りに、色付きの精霊点(ウィスプ)が8個ランダムに現れる。
+   点をドラッグ／クリックで結び、選んだ点の数と形で精霊が決まる。
+     ―リーフ: 3点以上をまっすぐ結ぶ
+     △フレア: 3点を閉じて三角形
+     □ボルト: 交差しない4点の四角形を閉じる
+     ×ソラ  : 4点を交差させて結ぶ
+     ☆シェイド: 5点を星形に結ぶ(交点3つ以上)
+   点の色は図形の精霊とは独立で、選んだ点が全部同じ色なら
+   「同色オーバードライブ」。直前に成立した図形は残像インクとして残り、
+   次の線が交わると持続微減、避けると延長・倍率上昇になる。
+   形の整い具合(精度)・同色・残像・慎重詠唱(1.8秒以上)で倍率が決まる。
    ========================================================= */
-const GRIMOIRE_W = 300, GRIMOIRE_H = 290, GRIMOIRE_SNAP = 27;
+const GRIMOIRE_W = 440, GRIMOIRE_H = 330;
+const GRIMOIRE_CENTER_X = 220, GRIMOIRE_CENTER_Y = 165;
+// 魔法陣の描画先はアクション画面と同じ640×416の透明キャンバス。
+// 440×330の論理座標をそのままの倍率で、中心をプレイヤーの周りへ置く。
+// 画面端では精霊点がはみ出さない範囲まで中心を寄せる。
+const GRIMOIRE_CANVAS_W = 640, GRIMOIRE_CANVAS_H = 416;
+const GRIMOIRE_DRAW_SCALE = 1;
+const GRIMOIRE_DRAW_OFFSET_X = GRIMOIRE_CANVAS_W / 2 - GRIMOIRE_CENTER_X * GRIMOIRE_DRAW_SCALE;
+const GRIMOIRE_DRAW_OFFSET_Y = GRIMOIRE_CANVAS_H / 2 - GRIMOIRE_CENTER_Y * GRIMOIRE_DRAW_SCALE;
+const GRIMOIRE_POINT_COUNT = 8;
+const GRIMOIRE_MAX_SELECT = 5;
+// 点の拾い判定は正規化座標の楕円距離。押下時0.068、ドラッグ中0.052。
+const GRIMOIRE_NODE_HIT_DOWN = 0.068;
+const GRIMOIRE_NODE_HIT_MOVE = 0.052;
+// 呼換(精霊点の呼び直し)のクールダウン: 1.2秒
+const GRIMOIRE_REFRESH_COOLDOWN_FRAMES = 72;
 // 魔導書の開閉演出: 開く約0.3秒(18F)/閉じる約0.15秒(9F)。演出中も描画できる。
 const GRIMOIRE_OPEN_FX_FRAMES = 18;
 const GRIMOIRE_CLOSE_FX_FRAMES = 9;
@@ -1016,16 +1102,23 @@ const GRIMOIRE_THAW_FX_FRAMES = 14;
 // 開く演出の規模: 精霊5色の粒子48個(残像付き)と三重の魔法陣
 const GRIMOIRE_FX_PARTICLES = 48;
 const GRIMOIRE_FX_RINGS = 3;
-const GRIMOIRE_POINTS = [
-  { x: 150, y: 40 }, { x: 257, y: 117 }, { x: 216, y: 243 },
-  { x: 84, y: 243 }, { x: 43, y: 117 }, { x: 150, y: 152 }
-];
-const SHAPE_TRACES = {
-  1: [0, 3, 2, 0],
-  2: [4, 5, 2, 3, 5, 1],
-  3: [4, 1],
-  4: [1, 2, 3, 4, 1],
-  5: [0, 2, 4, 1, 3, 0]
+// 精霊点の色。図形で決まる精霊とは独立に、各点へランダムに付く。
+const ELEMENTAL_NODE_STYLES = {
+  green:   { fill: '#10b981', core: '#d1fae5', glow: 'rgba(16, 185, 129, 0.7)',  label: '緑', formId: 3 },
+  fire:    { fill: '#f97316', core: '#ffedd5', glow: 'rgba(249, 115, 22, 0.7)',  label: '火', formId: 1 },
+  thunder: { fill: '#eab308', core: '#fef9c3', glow: 'rgba(234, 179, 8, 0.7)',   label: '雷', formId: 4 },
+  water:   { fill: '#0ea5e9', core: '#e0f2fe', glow: 'rgba(14, 165, 233, 0.7)',  label: '水', formId: 2 },
+  shadow:  { fill: '#a855f7', core: '#f3e8ff', glow: 'rgba(168, 85, 247, 0.7)',  label: '影', formId: 5 }
+};
+const ELEMENTAL_SPIRIT_ORDER = ['green', 'fire', 'thunder', 'water', 'shadow'];
+const ELEMENT_BY_FORM = { 1: 'fire', 2: 'water', 3: 'green', 4: 'thunder', 5: 'shadow' };
+const FORM_BY_ELEMENT = { green: 3, fire: 1, thunder: 4, water: 2, shadow: 5 };
+const ELEMENTAL_SHAPE_INFO = {
+  green:   { formId: 3, shapeSymbol: '━', shapeLabel: '直線',   shapeRule: '3点以上をまっすぐ結ぶ' },
+  fire:    { formId: 1, shapeSymbol: '△', shapeLabel: '三角形', shapeRule: '3点を閉じて三角を描く' },
+  thunder: { formId: 4, shapeSymbol: '□', shapeLabel: '四角形', shapeRule: '交差しない四角形を閉じる' },
+  water:   { formId: 2, shapeSymbol: '⋈', shapeLabel: '交差型', shapeRule: '4点を交差させて結ぶ' },
+  shadow:  { formId: 5, shapeSymbol: '☆', shapeLabel: '五芒星', shapeRule: '5点を星形に結ぶ' }
 };
 
 /* =========================================================
@@ -1044,9 +1137,24 @@ class GrimoireManager {
     this.junkSeq = 0;
     this.frozenPoints = new Set();  // 氷結中の魔導書の点index
     this.thawFx = [];               // 解凍演出中の点 {index, frames}
-    this.trace = [];                // 描画中の点index列
-    this.tracing = false;
-    this.traceBroken = false;       // お邪魔点/凍った点で描画が途切れた直後
+    this.trace = [];                // 選択中の精霊点id列(最大5個)
+    this.tracePath = [];            // 互換用。判定は点列そのもので行う
+    this.lastTraceX = null;
+    this.lastTraceY = null;
+    this.traceCursorX = null;       // 直線プレビューの先端(現在のポインタ位置)
+    this.traceCursorY = null;
+    this.tracing = false;           // ポインタを押してドラッグ中か
+    this.traceBroken = false;       // お邪魔点/凍った点で選択が途切れた直後
+    this.selectedClosed = false;    // 始点へ戻って閉じた形になっているか
+    this.dragAddedCount = 0;        // 今回のドラッグで追加した点の数
+    this.clickAddedToFour = false;  // クリックで4点目まで結んだか
+    this.selectionError = '';       // 術式不成立などの表示文
+    this.hintPattern = null;        // ヒント表示中の結び方 {formId,nodeIds,isClosed}
+    this.ghostPattern = null;       // 直前に成立した図形の残像インク
+    this.pageNumber = 1;            // 成立するたびに進む魔導書のページ
+    this.pageElapsedFrames = 0;     // 出現からの経過(慎重詠唱ボーナス用)
+    this.refreshCooldownFrames = 0; // 呼換のクールダウン残り
+    this.pulseFrames = 0;           // 精霊点の明滅用
     this.guideForm = 0;             // ボスのバリア色ガイド(formId・0=なし)
     this.glowFrames = 0;            // 魔導書が光って描画を促す残りフレーム
     this.glowReason = '';
@@ -1055,9 +1163,20 @@ class GrimoireManager {
     this.openFxFrames = 0;          // 開く演出(魔法陣・粒子・点の点灯)の残りフレーム
     this.closeFxFrames = 0;         // 閉じる演出(フェードアウト)の残りフレーム
     this.grimoireCanvas = null;
+    this.grimoireControlButtons = [];
     this.lastTraceResult = null;
-    this.grimoirePoints = GRIMOIRE_POINTS;
-    this.shapeTraces = SHAPE_TRACES;
+    this.lastShapeResult = null;
+    this.grimoirePoints = [];
+    this.grimoireMainPointCount = GRIMOIRE_POINT_COUNT;
+    this.grimoirePointCount = GRIMOIRE_POINT_COUNT;
+    this.grimoireCanvasWidth = GRIMOIRE_CANVAS_W;
+    this.grimoireCanvasHeight = GRIMOIRE_CANVAS_H;
+    this.grimoireDrawScale = GRIMOIRE_DRAW_SCALE;
+    this.grimoireAnchorX = GRIMOIRE_CANVAS_W / 2;   // 魔法陣中心のアクション画面座標
+    this.grimoireAnchorY = GRIMOIRE_CANVAS_H / 2;
+    this.grimoireDrawOffsetX = GRIMOIRE_DRAW_OFFSET_X;
+    this.grimoireDrawOffsetY = GRIMOIRE_DRAW_OFFSET_Y;
+    this.shapeTraces = {};
     Object.defineProperty(this, 'junkPieces', { get() { return this.junkPoints.length; } });
     this.resetForStage(0);
     this.setActive(false);
@@ -1091,8 +1210,164 @@ class GrimoireManager {
     if (closeBtn) closeBtn.disabled = !this.grimoireOpen;
   }
 
+  randomBetween(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  pointSegmentDistance(pt, a, b) {
+    const vx = b.x - a.x, vy = b.y - a.y;
+    const len2 = vx * vx + vy * vy;
+    if (!len2) return Math.hypot(pt.x - a.x, pt.y - a.y);
+    const t = Math.max(0, Math.min(1,
+      ((pt.x - a.x) * vx + (pt.y - a.y) * vy) / len2));
+    return Math.hypot(pt.x - (a.x + vx * t), pt.y - (a.y + vy * t));
+  }
+
+  // 精霊点の配置として成立しているか(8個・範囲内・色付き・同色4個以上)。
+  isValidGrimoireLayout(points) {
+    if (!points || points.length !== GRIMOIRE_POINT_COUNT) return false;
+    if (points.some(pt => !ELEMENTAL_NODE_STYLES[pt.color] ||
+        pt.nx < 0.1 || pt.nx > 0.9 || pt.ny < 0.1 || pt.ny > 0.9)) return false;
+    const counts = {};
+    points.forEach(pt => { counts[pt.color] = (counts[pt.color] || 0) + 1; });
+    if (Math.max(...Object.values(counts)) < 4) return false;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        if (Math.hypot(points[i].nx - points[j].nx, points[i].ny - points[j].ny) < 0.16) return false;
+      }
+    }
+    return true;
+  }
+
+  // 精霊点8個を作る。最初の5個は回転のランダムな五角形の頂点付近、
+  // 残り3個は離れた場所へランダムに置く。6個目は高い確率で
+  // 点0と点2を結ぶ線の途中付近に置き、直線を作りやすくする。
+  // 色はランダムだが、どれか1色が必ず4個以上になるよう寄せる。
+  createRandomGrimoirePoints(targetColor = null) {
+    const nodes = [];
+    const monoColor = targetColor ||
+      ELEMENTAL_SPIRIT_ORDER[Math.floor(Math.random() * ELEMENTAL_SPIRIT_ORDER.length)];
+    const rotation = Math.random() * Math.PI * 2;
+    const randomColor = () =>
+      ELEMENTAL_SPIRIT_ORDER[Math.floor(Math.random() * ELEMENTAL_SPIRIT_ORDER.length)];
+    for (let i = 0; i < 5; i++) {
+      const angle = rotation + i * Math.PI * 2 / 5 + (Math.random() - 0.5) * 0.16;
+      const radius = 0.35 + Math.random() * 0.07;
+      nodes.push({
+        id: i,
+        nx: Math.min(0.9, Math.max(0.1, 0.5 + Math.cos(angle) * radius)),
+        ny: Math.min(0.9, Math.max(0.1, 0.5 + Math.sin(angle) * radius)),
+        color: randomColor()
+      });
+    }
+    let tries = 0;
+    while (nodes.length < GRIMOIRE_POINT_COUNT && tries < 200) {
+      tries++;
+      const minDistance = tries < 140 ? 0.21 : 0.17;
+      let nx, ny;
+      if (nodes.length === 5 && tries < 30 && Math.random() < 0.85) {
+        const a = nodes[0], b = nodes[2];
+        const t = 0.45 + Math.random() * 0.1;
+        nx = a.nx + (b.nx - a.nx) * t + (Math.random() - 0.5) * 0.015;
+        ny = a.ny + (b.ny - a.ny) * t + (Math.random() - 0.5) * 0.015;
+      } else {
+        nx = 0.12 + Math.random() * 0.76;
+        ny = 0.12 + Math.random() * 0.76;
+      }
+      nx = Math.min(0.9, Math.max(0.1, nx));
+      ny = Math.min(0.9, Math.max(0.1, ny));
+      if (nodes.every(pt => Math.hypot(pt.nx - nx, pt.ny - ny) >= minDistance)) {
+        nodes.push({ id: nodes.length, nx, ny, color: randomColor() });
+      }
+    }
+    const shuffled = nodes.map((_, i) => i).sort(() => Math.random() - 0.5);
+    for (let i = 0; i < Math.min(4, shuffled.length); i++) {
+      nodes[shuffled[i]].color = monoColor;
+    }
+    return nodes.map(node => {
+      const style = ELEMENTAL_NODE_STYLES[node.color];
+      return {
+        ...node,
+        x: node.nx * GRIMOIRE_W,
+        y: node.ny * GRIMOIRE_H,
+        r: 14,
+        kind: 'wisp',
+        element: node.color,
+        formId: style.formId,
+        label: style.label
+      };
+    });
+  }
+
+  clearSelection(error = '') {
+    this.trace = [];
+    this.tracePath = [];
+    this.selectedClosed = false;
+    this.dragAddedCount = 0;
+    this.clickAddedToFour = false;
+    this.tracing = false;
+    this.lastTraceX = null;
+    this.lastTraceY = null;
+    this.traceCursorX = null;
+    this.traceCursorY = null;
+    this.selectionError = error;
+  }
+
+  randomizeGrimoirePoints() {
+    this.grimoirePoints = this.createRandomGrimoirePoints();
+    this.clearSelection('');
+    this.hintPattern = null;
+    this.pageElapsedFrames = 0;
+    // 既にあるお邪魔点が新しい精霊点へ重ならないよう、数だけ保って置き直す。
+    this.repositionJunkPoints();
+    return this.grimoirePoints;
+  }
+
+  // 呼換: 周りの精霊を呼び直す(配置と色をランダム化。残像インクは残る)。
+  refreshGrimoirePage() {
+    if (!this.active || !this.grimoireOpen || this.refreshCooldownFrames > 0) return false;
+    this.refreshCooldownFrames = GRIMOIRE_REFRESH_COOLDOWN_FRAMES;
+    this.randomizeGrimoirePoints();
+    if (this.guideForm >= 1 && this.guideForm <= 5) this.showHint(this.guideForm, true);
+    sfx.play('pageOpen');
+    this.refreshGrimoireUI();
+    return true;
+  }
+
+  // 魔法陣の中心をプレイヤーの周りへ合わせる。画面端では印点が
+  // はみ出さない範囲まで寄せ、開いている間はプレイヤーへ追従する。
+  updateGrimoireAnchor() {
+    let anchorX = GRIMOIRE_CANVAS_W / 2;
+    let anchorY = GRIMOIRE_CANVAS_H / 2;
+    const player = window.game && game.player;
+    if (player) {
+      anchorX = player.x + player.w / 2 - (game.cameraX || 0);
+      anchorY = player.y + player.h / 2;
+    }
+    const margin = 8;
+    const halfW = GRIMOIRE_W * this.grimoireDrawScale / 2;
+    const halfH = GRIMOIRE_H * this.grimoireDrawScale / 2;
+    anchorX = Math.max(margin + halfW,
+      Math.min(GRIMOIRE_CANVAS_W - margin - halfW, anchorX));
+    anchorY = Math.max(margin + halfH,
+      Math.min(GRIMOIRE_CANVAS_H - margin - halfH, anchorY));
+    const changed = Math.abs(anchorX - this.grimoireAnchorX) > 0.01 ||
+      Math.abs(anchorY - this.grimoireAnchorY) > 0.01;
+    this.grimoireAnchorX = anchorX;
+    this.grimoireAnchorY = anchorY;
+    this.grimoireDrawOffsetX = anchorX - GRIMOIRE_CENTER_X * this.grimoireDrawScale;
+    this.grimoireDrawOffsetY = anchorY - GRIMOIRE_CENTER_Y * this.grimoireDrawScale;
+    if (this.grimoireCanvas && this.grimoireCanvas.style) {
+      this.grimoireCanvas.style.transformOrigin =
+        (anchorX / GRIMOIRE_CANVAS_W * 100) + '% ' +
+        (anchorY / GRIMOIRE_CANVAS_H * 100) + '%';
+    }
+    return changed;
+  }
+
   // 魔導書をアクション画面の上に出現させる。描画中もアクションは等速で進む。
-  // 閉じた状態からの出現(自動出現を含む)では開く演出と効果音を再生する。
+  // 閉じた状態からの出現(自動出現を含む)では、精霊点をランダム化して
+  // プレイヤーの周りに出し、開く演出と効果音を再生する。
   // 演出の最中でも描画は始められる(座標変換は表示矩形基準で正確なまま)。
   openGrimoire(reason = '', opts = {}) {
     if (!this.active) return false;
@@ -1100,9 +1375,12 @@ class GrimoireManager {
     this.grimoireOpen = true;
     this.closeFxFrames = 0; // 閉じる演出中なら取り消して開き直す
     if (!wasOpen) {
+      this.randomizeGrimoirePoints();
+      if (this.guideForm >= 1 && this.guideForm <= 5) this.showHint(this.guideForm, true);
       this.openFxFrames = GRIMOIRE_OPEN_FX_FRAMES;
       sfx.play('grimoireOpen');
     }
+    this.updateGrimoireAnchor();
     this.glowReason = reason || '';
     this.glowFrames = opts.glowFrames !== undefined ? opts.glowFrames : 360;
     this.autoCloseFrames = opts.autoCloseFrames || 0;
@@ -1125,9 +1403,9 @@ class GrimoireManager {
     } else {
       this.closeFxFrames = 0;
     }
-    this.tracing = false;
     this.traceBroken = false;
-    this.trace = [];
+    this.clearSelection('');
+    this.hintPattern = null;
     this.syncGrimoireOverlay();
     if (this.grimoireCanvas) {
       this.grimoireCanvas.classList.remove('glow');
@@ -1164,7 +1442,13 @@ class GrimoireManager {
     this.junkPoints = [];
     this.frozenPoints = new Set();
     this.thawFx = [];
-    this.trace = []; this.tracing = false; this.traceBroken = false;
+    this.traceBroken = false;
+    this.clearSelection('');
+    this.hintPattern = null;
+    this.ghostPattern = null;
+    this.pageNumber = 1;
+    this.refreshCooldownFrames = 0;
+    this.grimoirePoints = this.createRandomGrimoirePoints();
     this.guideForm = 0; this.glowFrames = 0;
     this.grimoireOpen = false;
     this.autoCloseFrames = 0;
@@ -1180,7 +1464,13 @@ class GrimoireManager {
     this.junkPoints = [];
     this.frozenPoints = new Set();
     this.thawFx = [];
-    this.trace = []; this.tracing = false; this.traceBroken = false;
+    this.traceBroken = false;
+    this.clearSelection('');
+    this.hintPattern = null;
+    this.ghostPattern = null;
+    this.pageNumber = 1;
+    this.refreshCooldownFrames = 0;
+    this.grimoirePoints = this.createRandomGrimoirePoints();
     this.guideForm = 0; this.glowFrames = 0;
     this.grimoireOpen = false;
     this.autoCloseFrames = 0;
@@ -1189,7 +1479,7 @@ class GrimoireManager {
   }
 
   // ---- 氷結 ----
-  // 魔導書の点2つを凍結する(凍った点は結べない)
+  // 魔導書の精霊点2つを凍結する(凍った点は結べない)
   freezeRandomCells(count = 2) {
     if (!this.active) return 0;
     const frozen = this.freezePoints(count);
@@ -1199,9 +1489,11 @@ class GrimoireManager {
     }
     return frozen;
   }
-  // 魔導書の点を凍らせる(凍った点は結べない)
+  // 魔導書の精霊点を凍らせる
   freezePoints(count) {
-    const cands = GRIMOIRE_POINTS.map((_, i) => i).filter(i => !this.frozenPoints.has(i));
+    const cands = this.grimoirePoints
+      .map((_, i) => i)
+      .filter(i => !this.frozenPoints.has(i));
     let n = 0;
     while (n < count && cands.length > 0) {
       const i = Math.floor(Math.random() * cands.length);
@@ -1209,7 +1501,7 @@ class GrimoireManager {
       n++;
     }
     if (n > 0) {
-      this.showToast('🧊 魔導書の点が' + n + 'つ凍った！タップか攻撃で解凍！', '#7dd3fc');
+      this.showToast('🧊 精霊点が' + n + 'つ凍った！タップか攻撃で解凍！', '#7dd3fc');
       this.refreshGrimoireUI();
     }
     return n;
@@ -1240,18 +1532,43 @@ class GrimoireManager {
   }
 
   // ---- お邪魔点 ----
+  // 現在の精霊点配置から離れた、お邪魔点を置ける場所を探す。
+  // 精霊点からは46離すのを基本にし、置き場が見つからないときだけ緩める。
+  findJunkPosition(existingJunk) {
+    const tiers = [
+      { point: 46, junk: 38, tries: 120 },
+      { point: 38, junk: 32, tries: 120 },
+      { point: 32, junk: 28, tries: 200 }
+    ];
+    for (const tier of tiers) {
+      for (let t = 0; t < tier.tries; t++) {
+        const x = 26 + Math.random() * (GRIMOIRE_W - 52);
+        const y = 26 + Math.random() * (GRIMOIRE_H - 52);
+        const farFromPoints = this.grimoirePoints.every(pt =>
+          Math.hypot(pt.x - x, pt.y - y) >= tier.point);
+        const farFromJunk = existingJunk.every(j =>
+          Math.hypot(j.x - x, j.y - y) >= tier.junk);
+        if (farFromPoints && farFromJunk) return { x, y };
+      }
+    }
+    return null;
+  }
+  // 精霊点がランダム化したとき、既存のお邪魔点を新しい配置へ置き直す。
+  repositionJunkPoints() {
+    if (!this.junkPoints || this.junkPoints.length === 0) return;
+    const placed = [];
+    this.junkPoints = this.junkPoints.map(junk => {
+      const pos = this.findJunkPosition(placed) || junk;
+      const next = { id: junk.id, x: pos.x, y: pos.y };
+      placed.push(next);
+      return next;
+    });
+  }
   // ボスのお邪魔雨・被弾で魔導書に偽の点が落ちる(上限8個)。結ぶと描画が途切れる。クリックで破棄。
   addJunkPoint(source) {
     if (!this.active) return false;
     if (this.junkPoints.length >= 8) return false;
-    let pos = null;
-    for (let t = 0; t < 30 && !pos; t++) {
-      const x = 26 + Math.random() * (GRIMOIRE_W - 52);
-      const y = 26 + Math.random() * (GRIMOIRE_H - 52);
-      const farFromPoints = GRIMOIRE_POINTS.every(pt => Math.hypot(pt.x - x, pt.y - y) >= 46);
-      const farFromJunk = this.junkPoints.every(j => Math.hypot(j.x - x, j.y - y) >= 38);
-      if (farFromPoints && farFromJunk) pos = { x, y };
-    }
+    const pos = this.findJunkPosition(this.junkPoints);
     if (!pos) return false;
     this.junkPoints.push({ id: ++this.junkSeq, x: pos.x, y: pos.y });
     this.showToast(source === 'damage'
@@ -1294,13 +1611,17 @@ class GrimoireManager {
     }
     return this.openGrimoire(reason);
   }
-  // ボスのバリア色ガイド: 必要な図形の点を薄く表示する(記憶ではなく速さの勝負)
+  // ボスのバリア色ガイド: 必要な精霊の結び方をヒント表示する
   setGuide(formId) {
     this.guideForm = formId;
     this.promptGrimoire('barrier');
+    this.showHint(formId, true);
     this.refreshGrimoireUI();
   }
   tickGlow(dtFrames) {
+    // 開いている間と閉じる演出中は、魔法陣がプレイヤーの周りに追従する。
+    const anchorChanged = (this.grimoireOpen || this.closeFxFrames > 0)
+      ? this.updateGrimoireAnchor() : false;
     // 閉じる演出(フェードアウト)の進行。終わったらオーバーレイを完全に消す。
     // 自動クローズで始まった演出を同じ呼び出しで食い潰さないよう先に処理する。
     if (!this.grimoireOpen && this.closeFxFrames > 0) {
@@ -1333,72 +1654,386 @@ class GrimoireManager {
         .filter(fx => fx.frames > 0);
       this.drawGrimoire();
     }
-  }
-
-  // 点列から図形を判定する(辺の集合で見るので始点・向きは自由)。成立しなければ0。
-  recognizeTrace(seq) {
-    if (!seq || seq.length < 2) return 0;
-    const edges = new Set();
-    for (let i = 0; i + 1 < seq.length; i++) {
-      const a = seq[i], b = seq[i + 1];
-      if (a === b) continue;
-      edges.add(a < b ? a + '-' + b : b + '-' + a);
+    if (this.grimoireOpen) {
+      const beforeSec = this.pageElapsedFrames / 60;
+      this.pageElapsedFrames += dtFrames;
+      this.pulseFrames += dtFrames;
+      if (this.refreshCooldownFrames > 0) {
+        this.refreshCooldownFrames = Math.max(0, this.refreshCooldownFrames - dtFrames);
+        if (this.refreshCooldownFrames <= 0) this.refreshGrimoireUI();
+      }
+      // 慎重詠唱ボーナスが付く瞬間に倍率表示を更新する
+      if (beforeSec < 1.8 && this.pageElapsedFrames / 60 >= 1.8 && this.trace.length >= 3) {
+        this.refreshGrimoireUI();
+      } else if (Math.floor(this.pulseFrames / 6) !== Math.floor((this.pulseFrames - dtFrames) / 6)) {
+        this.drawGrimoire();
+      }
     }
-    const eq = (arr) => edges.size === arr.length && arr.every(e => edges.has(e));
-    if (eq(['0-2', '2-4', '1-4', '1-3', '0-3'])) return 5;          // ☆五芒星
-    if (eq(['1-2', '2-3', '3-4', '1-4'])) return 4;                  // □四角形
-    if (eq(['0-3', '2-3', '0-2'])) return 1;                          // △三角形
-    // ×交差: 中心を通る2本の対角線(4-5-2と1-5-3)。つなぎの辺が1本まで許容。
-    // 中心を踏まない直線的な描き方(4-2と1-3+つなぎ)も成立とする。
-    const spokes = ['4-5', '2-5', '1-5', '3-5'];
-    if (spokes.every(e => edges.has(e)) &&
-        [...edges].every(e => spokes.includes(e) || ['2-3', '1-2', '3-4'].includes(e)) &&
-        edges.size <= 5) return 2;
-    if (eq(['2-4', '2-3', '1-3']) || eq(['2-4', '1-2', '1-3'])) return 2;
-    if (eq(['1-4']) || eq(['2-3'])) return 3;                        // ―直線
-    return 0;
+    if (anchorChanged) this.drawGrimoire();
   }
 
-  // 点列を提出する。成立で憑依、不成立(術式が成立しない)は描画ミスとして数える。
-  submitTrace(seq) {
+  // ---- 図形判定(エレメンタル・シフト方式) ----
+  nodeById(id) {
+    return this.grimoirePoints.find(pt => pt.id === id);
+  }
+
+  normalizedDistance(a, b) {
+    return Math.hypot(a.nx - b.nx, a.ny - b.ny);
+  }
+
+  segmentOrientation(a, b, c) {
+    return (b.ny - a.ny) * (c.nx - a.nx) - (b.nx - a.nx) * (c.ny - a.ny);
+  }
+
+  segmentsProperlyCross(a, b, c, d) {
+    const same = (p, q) => Math.abs(p.nx - q.nx) < 0.0001 && Math.abs(p.ny - q.ny) < 0.0001;
+    if (same(a, c) || same(a, d) || same(b, c) || same(b, d)) return false;
+    const o1 = this.segmentOrientation(a, b, c), o2 = this.segmentOrientation(a, b, d);
+    const o3 = this.segmentOrientation(c, d, a), o4 = this.segmentOrientation(c, d, b);
+    return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) &&
+           ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
+  }
+
+  segmentCrossesGhost(segment, ghostSegments) {
+    return ghostSegments.some(ghost => {
+      const o1 = this.segmentOrientation(segment.a, segment.b, ghost.a);
+      const o2 = this.segmentOrientation(segment.a, segment.b, ghost.b);
+      const o3 = this.segmentOrientation(ghost.a, ghost.b, segment.a);
+      const o4 = this.segmentOrientation(ghost.a, ghost.b, segment.b);
+      return ((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) &&
+             ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0));
+    });
+  }
+
+  countSegmentCrossings(segments) {
+    let count = 0;
+    for (let i = 0; i < segments.length; i++) {
+      for (let j = i + 1; j < segments.length; j++) {
+        if (this.segmentsProperlyCross(
+          segments[i].a, segments[i].b, segments[j].a, segments[j].b)) count++;
+      }
+    }
+    return count;
+  }
+
+  polygonArea(points) {
+    let total = 0;
+    for (let i = 0; i < points.length; i++) {
+      const next = points[(i + 1) % points.length];
+      total += points[i].nx * next.ny - next.nx * points[i].ny;
+    }
+    return Math.abs(total) / 2;
+  }
+
+  makeShapeResult(spirit, nodeIds, segments, isClosed, isMonochrome,
+                  monochromeColor, crossesGhost, precisionScore, elapsedSec) {
+    const bonusReasons = [];
+    const penaltyReasons = [];
+    let multiplier = precisionScore;
+    if (isMonochrome) {
+      multiplier *= 1.5;
+      bonusReasons.push('同色オーバードライブ (威力×1.5 / 必殺強化)');
+    }
+    if (crossesGhost) {
+      multiplier *= 0.85;
+      penaltyReasons.push('残像インク滲み (持続微減)');
+    } else {
+      multiplier *= 1.15;
+      bonusReasons.push('残像非交差 (持続延長・衝撃波強化)');
+    }
+    if (elapsedSec >= 1.8) {
+      multiplier *= 1.12;
+      bonusReasons.push('慎重詠唱ボーナス (+12%)');
+    }
+    const info = ELEMENTAL_SHAPE_INFO[spirit];
+    return {
+      spirit,
+      formId: info.formId,
+      shapeLabel: info.shapeLabel,
+      shapeSymbol: info.shapeSymbol,
+      nodeIds: nodeIds.slice(),
+      segments,
+      isClosed,
+      isMonochrome,
+      monochromeColor: isMonochrome ? monochromeColor : null,
+      crossesGhost,
+      precisionScore,
+      totalPowerMultiplier: Number(multiplier.toFixed(2)),
+      bonusReasons,
+      penaltyReasons
+    };
+  }
+
+  // 選んだ精霊点の数と結び方で図形を判定する。
+  // 開いた形: 4点交差=水、3点以上の直線=緑。
+  // 閉じた形: 3点=火、交差しない4点=雷、交差する4点=水、星形5点=影。
+  recognizeNodeShape(nodeIds, isClosed, elapsedSec = this.pageElapsedFrames / 60) {
+    if (!nodeIds || nodeIds.length < 3) return null;
+    const points = [];
+    for (const id of nodeIds) {
+      const point = this.nodeById(id);
+      if (!point) return null;
+      points.push(point);
+    }
+    const segments = [];
+    for (let i = 0; i + 1 < points.length; i++) {
+      segments.push({
+        a: { nx: points[i].nx, ny: points[i].ny },
+        b: { nx: points[i + 1].nx, ny: points[i + 1].ny }
+      });
+    }
+    if (isClosed) {
+      segments.push({
+        a: { nx: points[points.length - 1].nx, ny: points[points.length - 1].ny },
+        b: { nx: points[0].nx, ny: points[0].ny }
+      });
+    }
+    const color = points[0].color;
+    const isMonochrome = points.every(pt => pt.color === color);
+    const crossesGhost = this.ghostPattern
+      ? segments.some(segment => this.segmentCrossesGhost(segment, this.ghostPattern.segments))
+      : false;
+    const finish = (spirit, precision) => this.makeShapeResult(
+      spirit, nodeIds, segments, isClosed, isMonochrome, color,
+      crossesGhost, precision, elapsedSec);
+
+    if (!isClosed) {
+      if (points.length === 4 && this.countSegmentCrossings(segments) >= 1) {
+        return finish('water', 1.14);
+      }
+      let pathLength = 0;
+      for (let i = 0; i + 1 < points.length; i++) {
+        pathLength += this.normalizedDistance(points[i], points[i + 1]);
+      }
+      const chord = this.normalizedDistance(points[0], points[points.length - 1]);
+      let maxTurn = 0;
+      for (let i = 1; i + 1 < points.length; i++) {
+        const ax = points[i].nx - points[i - 1].nx;
+        const ay = points[i].ny - points[i - 1].ny;
+        const bx = points[i + 1].nx - points[i].nx;
+        const by = points[i + 1].ny - points[i].ny;
+        const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+        if (la < 0.01 || lb < 0.01) return null;
+        const cos = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)));
+        maxTurn = Math.max(maxTurn, Math.acos(cos));
+      }
+      const ratio = pathLength > 0 ? chord / pathLength : 0;
+      if (maxTurn <= 0.8 && ratio >= 0.86 && this.countSegmentCrossings(segments) === 0) {
+        const precision = Number((0.95 + ratio * 0.25 + (points.length >= 4 ? 0.1 : 0)).toFixed(2));
+        return finish('green', precision);
+      }
+      return null;
+    }
+
+    if (points.length === 3) {
+      if (this.polygonArea(points) < 0.008) return null;
+      const sides = [
+        this.normalizedDistance(points[0], points[1]),
+        this.normalizedDistance(points[1], points[2]),
+        this.normalizedDistance(points[2], points[0])
+      ];
+      const avg = sides.reduce((a, b) => a + b, 0) / 3;
+      const deviation = sides.reduce((a, b) => a + Math.abs(b - avg) / avg, 0) / 3;
+      const precision = Number(Math.max(0.9, Math.min(1.25, 1.25 - deviation * 0.45)).toFixed(2));
+      return finish('fire', precision);
+    }
+    if (points.length === 4) {
+      const crossings = this.countSegmentCrossings(segments);
+      if (crossings === 0) {
+        if (this.polygonArea(points) < 0.012) return null;
+        const sides = segments.map(segment => Math.hypot(
+          segment.b.nx - segment.a.nx, segment.b.ny - segment.a.ny));
+        const avg = sides.reduce((a, b) => a + b, 0) / 4;
+        const deviation = sides.reduce((a, b) => a + Math.abs(b - avg) / avg, 0) / 4;
+        const precision = Number(Math.max(0.95, Math.min(1.3, 1.28 - deviation * 0.4)).toFixed(2));
+        return finish('thunder', precision);
+      }
+      return finish('water', 1.2);
+    }
+    if (points.length === 5) {
+      const crossings = this.countSegmentCrossings(segments);
+      if (crossings >= 3) return finish('shadow', crossings >= 5 ? 1.35 : 1.22);
+    }
+    return null;
+  }
+
+  // 互換用: 点列から成立する精霊のformIdを返す(0=不成立)。
+  recognizeTrace(seq, options = {}) {
+    if (!seq || seq.length < 3) return 0;
+    let nodeIds = seq.slice();
+    let closed = options.closed;
+    if (nodeIds.length > 3 && nodeIds[0] === nodeIds[nodeIds.length - 1]) {
+      nodeIds = nodeIds.slice(0, -1);
+      if (closed === undefined) closed = true;
+    }
+    if (closed !== undefined) {
+      const result = this.recognizeNodeShape(nodeIds, closed);
+      return result ? result.formId : 0;
+    }
+    const result = this.recognizeNodeShape(nodeIds, false) ||
+      this.recognizeNodeShape(nodeIds, true);
+    return result ? result.formId : 0;
+  }
+
+  currentShapeResult() {
+    if (this.trace.length < 3) return null;
+    return this.selectedClosed
+      ? this.recognizeNodeShape(this.trace, true)
+      : this.recognizeNodeShape(this.trace, false) ||
+        this.recognizeNodeShape(this.trace, true);
+  }
+
+  // 指定した精霊になれる結び方を1つ探す(ヒント・バリアガイド用)。
+  findHintPattern(formId) {
+    const spirit = ELEMENT_BY_FORM[formId];
+    const ids = this.grimoirePoints.map(pt => pt.id);
+    const test = (nodeIds, isClosed) => {
+      const result = this.recognizeNodeShape(nodeIds, isClosed, 0);
+      return result && result.spirit === spirit ? { formId, spirit, nodeIds, isClosed } : null;
+    };
+    if (spirit === 'green') {
+      for (const a of ids) for (const b of ids) if (a !== b) {
+        for (const c of ids) {
+          if (c === a || c === b) continue;
+          const hint = test([a, b, c], false);
+          if (hint) return hint;
+        }
+      }
+    } else if (spirit === 'fire') {
+      for (let i = 0; i < ids.length; i++) {
+        for (let j = i + 1; j < ids.length; j++) {
+          for (let k = j + 1; k < ids.length; k++) {
+            const hint = test([ids[i], ids[j], ids[k]], true);
+            if (hint) return hint;
+          }
+        }
+      }
+    } else if (spirit === 'water') {
+      if (ids.length >= 4) {
+        const hint = test([ids[0], ids[2], ids[1], ids[3]], false);
+        if (hint) return hint;
+      }
+      for (const a of ids) for (const b of ids) if (a !== b) {
+        for (const c of ids) if (c !== a && c !== b) {
+          for (const d of ids) {
+            if (d === a || d === b || d === c) continue;
+            const hint = test([a, b, c, d], false);
+            if (hint) return hint;
+          }
+        }
+      }
+    } else if (spirit === 'thunder') {
+      for (const a of ids) for (const b of ids) if (a !== b) {
+        for (const c of ids) if (c !== a && c !== b) {
+          for (const d of ids) {
+            if (d === a || d === b || d === c) continue;
+            const hint = test([a, b, c, d], true);
+            if (hint) return hint;
+          }
+        }
+      }
+    } else if (spirit === 'shadow' && ids.length >= 5) {
+      return test([ids[0], ids[2], ids[4], ids[1], ids[3]], true);
+    }
+    return null;
+  }
+
+  showHint(formId, quiet = false) {
+    const hint = this.findHintPattern(formId);
+    this.hintPattern = hint;
+    if (hint && !quiet) {
+      const c = COLORS[formId - 1];
+      this.showToast(c.shape + ' ' + c.spirit + 'の結び方を表示', c.color);
+    }
+    this.refreshGrimoireUI();
+    return hint;
+  }
+
+  isGuidePoint(index) {
+    return !!(this.hintPattern && this.hintPattern.nodeIds.includes(index));
+  }
+
+  // 図形を提出する。成立すれば憑依し、残像インクを残して次のページへ。
+  submitNodeShape(nodeIds, isClosed) {
     if (!this.active) return { ok: false, reason: 'inactive' };
     if (!this.grimoireOpen) {
       this.lastTraceResult = { ok: false, reason: 'closed' };
       return this.lastTraceResult;
     }
-    if (seq.some(i => this.frozenPoints.has(i))) {
+    if ((nodeIds || []).some(id => this.frozenPoints.has(id))) {
       this.shakeGrimoire();
+      sfx.play('reject');
+      this.clearSelection('🧊 凍った精霊点は結べない！タップか攻撃で解凍！');
       this.lastTraceResult = { ok: false, reason: 'frozen' };
+      this.refreshGrimoireUI();
       return this.lastTraceResult;
     }
-    const formId = this.recognizeTrace(seq);
-    if (!formId) {
-      // 実際に一筆を描いたのに術式が成立しなかったら描画ミス(最終ランク用)
-      if (seq.length >= 2) this.misses++;
+    const result = this.recognizeNodeShape(nodeIds, isClosed);
+    if (!result) {
+      if (nodeIds && nodeIds.length >= 3) this.misses++;
       this.shakeGrimoire();
+      sfx.play('reject');
+      this.clearSelection(nodeIds && nodeIds.length < 3
+        ? '3体以上の精霊を結んで集めてください'
+        : '術式の形（━・△・□・×・☆）になりませんでした');
       this.lastTraceResult = { ok: false, reason: 'no-match' };
+      this.refreshGrimoireUI();
       return this.lastTraceResult;
     }
+    const formId = result.formId;
     const wasPossessed = !!(window.game && game.spiritEntry && game.spiritEntry(formId));
-    if (!window.game || !game.possessSpirit(formId, { viaDraw: true })) {
+    if (!window.game || !game.possessSpirit(formId, { viaDraw: true, puzzleResult: result })) {
       this.shakeGrimoire();
-      this.lastTraceResult = { ok: false, reason: 'locked', formId };
+      sfx.play('reject');
+      const c = COLORS[formId - 1];
+      this.clearSelection('🔒 ' + c.spirit + 'はまだ解放されていないよ！');
+      this.lastTraceResult = { ok: false, reason: 'locked', formId, shapeResult: result };
+      this.refreshGrimoireUI();
       return this.lastTraceResult;
     }
-    // 憑依成功の報酬: その時点で憑依していなかった精霊への憑依で+50点/EXP+2。
-    // 描き直し(契約延長・オーバードライブ)では付与しない(稼ぎ防止)。
+    // 憑依成功の報酬: 新しく憑依した精霊で+50点/EXP+2、倍率ぶんのボーナス点。
+    // 描き直し(契約延長)では付与しない(稼ぎ防止)。
     if (!wasPossessed) {
-      game.score += 50;
+      const bonusScore = Math.max(0, Math.round((result.totalPowerMultiplier - 1) * 100));
+      game.score += 50 + bonusScore;
       game.gainExp(2);
       game.updateHUD(true);
     }
     game.shapeDrawCount++;
     game.lastDrawnForm = formId;
     if (this.guideForm === formId) this.guideForm = 0;
-    this.lastTraceResult = { ok: true, formId };
-    // 図形が成立して憑依したら魔導書は自動で閉じる
+    this.ghostPattern = result;
+    this.lastShapeResult = result;
+    this.pageNumber++;
+    this.hintPattern = null;
+    this.clearSelection('');
+    this.lastTraceResult = { ok: true, formId, shapeResult: result };
+    // 次の出現用に新しいページを用意してから閉じる
+    this.randomizeGrimoirePoints();
     this.closeGrimoire();
     return this.lastTraceResult;
+  }
+
+  // 互換用: 点列を提出する。末尾が始点と同じなら閉じた形として扱う。
+  submitTrace(seq, path = null) {
+    let nodeIds = (seq || []).slice();
+    let isClosed = false;
+    if (nodeIds.length > 3 && nodeIds[0] === nodeIds[nodeIds.length - 1]) {
+      nodeIds = nodeIds.slice(0, -1);
+      isClosed = true;
+    } else if (nodeIds.length >= 3) {
+      isClosed = !this.recognizeNodeShape(nodeIds, false) &&
+        !!this.recognizeNodeShape(nodeIds, true);
+    }
+    return this.submitNodeShape(nodeIds, isClosed);
+  }
+
+  // ヒントの結び方そのままで成立させる(テスト・走破確認用)。
+  solveHint(formId) {
+    if (!this.grimoireOpen) this.openGrimoire('key');
+    const hint = this.findHintPattern(formId);
+    if (!hint) return { ok: false, reason: 'no-hint', formId };
+    return this.submitNodeShape(hint.nodeIds, hint.isClosed);
   }
 
   shakeGrimoire() {
@@ -1407,70 +2042,174 @@ class GrimoireManager {
     setTimeout(() => { if (this.grimoireCanvas) this.grimoireCanvas.classList.remove('shake'); }, 260);
   }
 
-  // ドラッグ描画(マウス/タッチ共通)。座標は魔導書の論理座標(300x290)。
-  onGrimoirePointerDown(x, y) {
+  // ポインタ位置(論理座標440×330)から一番近い精霊点を探す。
+  // 判定は正規化座標で、横方向を1.35倍した楕円距離。
+  findNodeAt(x, y, threshold) {
+    const nx = Math.max(0, Math.min(1, x / GRIMOIRE_W));
+    const ny = Math.max(0, Math.min(1, y / GRIMOIRE_H));
+    let best = null;
+    let bestDistance = threshold;
+    for (const node of this.grimoirePoints) {
+      const distance = Math.hypot((node.nx - nx) * 1.35, node.ny - ny);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = node;
+      }
+    }
+    return best;
+  }
+
+  segmentHitsJunk(a, b) {
+    return this.junkPoints.some(junk =>
+      this.pointSegmentDistance(junk, a, b) < 22);
+  }
+
+  segmentHitsFrozen(a, b, exceptId = -1) {
+    return this.grimoirePoints.some(node =>
+      node.id !== exceptId && this.frozenPoints.has(node.id) &&
+      this.pointSegmentDistance(node, a, b) < 24);
+  }
+
+  breakTrace(reason, toast) {
+    this.traceBroken = true;
+    this.clearSelection(toast || '');
+    this.lastTraceResult = { ok: false, reason };
+    if (toast) this.showToast(toast, '#f87171');
+    sfx.play('reject');
+    this.shakeGrimoire();
+    this.refreshGrimoireUI();
+  }
+
+  // 精霊点の選択(マウス/タッチ共通)。座標は論理座標440×330。
+  onGrimoirePointerDown(x, y, button = 0) {
     if (!this.active || !this.grimoireOpen) return false;
+    this.autoCloseFrames = 0;
+    if (button === 2) {
+      this.clearSelection('');
+      this.refreshGrimoireUI();
+      return 'clear';
+    }
     const junk = this.junkPoints.find(j => Math.hypot(j.x - x, j.y - y) < 26);
     if (junk) { this.discardJunkPoint(junk.id); return 'junk'; }
-    // 凍った点をタップしたらその場で解凍し、そのままその点から描き始められる。
-    // ドラッグで通過しただけでは解凍しない(pointerdownのときだけ)。
-    let frozenIdx = -1, frozenDist = GRIMOIRE_SNAP;
-    GRIMOIRE_POINTS.forEach((pt, i) => {
-      if (!this.frozenPoints.has(i)) return;
-      const d = Math.hypot(pt.x - x, pt.y - y);
-      if (d < frozenDist) { frozenDist = d; frozenIdx = i; }
-    });
-    if (frozenIdx >= 0) {
-      this.thawPoint(frozenIdx);
-      this.beginTrace(x, y);
-      return 'thaw';
+    this.traceCursorX = x;
+    this.traceCursorY = y;
+    this.selectionError = '';
+    this.dragAddedCount = 0;
+    this.clickAddedToFour = false;
+    const node = this.findNodeAt(x, y, GRIMOIRE_NODE_HIT_DOWN);
+    if (!node) {
+      if (this.trace.length > 0) {
+        this.clearSelection('');
+        this.refreshGrimoireUI();
+        return 'clear';
+      }
+      this.closeGrimoire();
+      return 'close';
     }
-    return this.beginTrace(x, y);
-  }
-  beginTrace(x, y) {
-    if (!this.active || !this.grimoireOpen) return false;
-    // 魔導書の描画はリアルタイム(アクションは等速のまま)。
-    // 描き始めたら解放演出の自動クローズは取り消す。
-    this.autoCloseFrames = 0;
+    // 凍った点をタップしたらその場で解凍し、そのまま選択の始点にできる。
+    let thawed = false;
+    if (this.frozenPoints.has(node.id)) {
+      this.thawPoint(node.id);
+      thawed = true;
+    }
+    if (this.trace.length > 0 && !this.tracing) {
+      if (node.id === this.trace[0] && this.trace.length >= 3) {
+        return this.submitNodeShape(this.trace.slice(), true);
+      }
+      if (node.id === this.trace[this.trace.length - 1] && this.trace.length >= 3) {
+        const openResult = this.recognizeNodeShape(this.trace, false);
+        return this.submitNodeShape(this.trace.slice(), !openResult);
+      }
+      if (!this.trace.includes(node.id) && this.trace.length < GRIMOIRE_MAX_SELECT) {
+        const last = this.nodeById(this.trace[this.trace.length - 1]);
+        if (this.segmentHitsJunk(last, node)) {
+          this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
+          return 'junk-break';
+        }
+        if (this.segmentHitsFrozen(last, node, node.id)) {
+          this.breakTrace('frozen', '🧊 凍った点は結べない！タップか攻撃で解凍！');
+          return 'frozen-break';
+        }
+        this.trace.push(node.id);
+        if (this.trace.length >= 4) this.clickAddedToFour = true;
+        this.selectedClosed = false;
+        this.tracing = true;
+        sfx.play('nodeConnect', this.trace.length - 1);
+        this.refreshGrimoireUI();
+        return thawed ? 'thaw' : true;
+      }
+    }
+    this.trace = [node.id];
+    this.selectedClosed = false;
     this.tracing = true;
     this.traceBroken = false;
-    this.trace = [];
-    this.traceAddPoint(x, y);
-    this.drawGrimoire();
-    return true;
+    sfx.play('nodeConnect', 0);
+    this.refreshGrimoireUI();
+    return thawed ? 'thaw' : true;
   }
+
+  beginTrace(x, y) {
+    return this.onGrimoirePointerDown(x, y, 0);
+  }
+
   moveTrace(x, y) {
-    if (!this.tracing) return;
-    // お邪魔点を結ぶと描画が途切れる
-    if (this.junkPoints.some(j => Math.hypot(j.x - x, j.y - y) < 22)) {
+    this.traceCursorX = x;
+    this.traceCursorY = y;
+    if (!this.tracing || this.trace.length === 0) {
+      if (this.grimoireOpen) this.drawGrimoire();
+      return;
+    }
+    const last = this.nodeById(this.trace[this.trace.length - 1]);
+    const cursor = { x, y };
+    if (last && this.segmentHitsJunk(last, cursor)) {
       this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
       return;
     }
-    this.traceAddPoint(x, y);
-    this.drawGrimoire();
-  }
-  traceAddPoint(x, y) {
-    let best = -1, bestDist = GRIMOIRE_SNAP;
-    GRIMOIRE_POINTS.forEach((pt, i) => {
-      const d = Math.hypot(pt.x - x, pt.y - y);
-      if (d < bestDist) { bestDist = d; best = i; }
-    });
-    if (best < 0) return;
-    if (this.frozenPoints.has(best)) {
+    const node = this.findNodeAt(x, y, GRIMOIRE_NODE_HIT_MOVE);
+    if (!node) {
+      if (this.selectedClosed) {
+        this.selectedClosed = false;
+        this.refreshGrimoireUI();
+      } else {
+        this.drawGrimoire();
+      }
+      return;
+    }
+    if (node.id === this.trace[0] && this.trace.length >= 3) {
+      if (!this.selectedClosed) {
+        if (last && this.segmentHitsJunk(last, node)) {
+          this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
+          return;
+        }
+        this.selectedClosed = true;
+        sfx.play('nodeConnect', this.trace.length);
+        this.refreshGrimoireUI();
+      }
+      return;
+    }
+    if (this.frozenPoints.has(node.id) && !this.trace.includes(node.id)) {
       this.breakTrace('frozen', '🧊 凍った点は結べない！タップか攻撃で解凍！');
       return;
     }
-    if (this.trace[this.trace.length - 1] !== best) this.trace.push(best);
-  }
-  breakTrace(reason, toast) {
-    this.tracing = false;
-    this.traceBroken = true;
-    this.trace = [];
-    this.lastTraceResult = { ok: false, reason };
-    if (toast) this.showToast(toast, '#f87171');
-    this.shakeGrimoire();
+    if (!this.trace.includes(node.id) && this.trace.length < GRIMOIRE_MAX_SELECT) {
+      if (last && this.segmentHitsJunk(last, node)) {
+        this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
+        return;
+      }
+      if (last && this.segmentHitsFrozen(last, node, node.id)) {
+        this.breakTrace('frozen', '🧊 凍った点は結べない！タップか攻撃で解凍！');
+        return;
+      }
+      this.trace.push(node.id);
+      this.selectedClosed = false;
+      this.dragAddedCount++;
+      sfx.play('nodeConnect', this.trace.length - 1);
+      this.refreshGrimoireUI();
+      return;
+    }
     this.drawGrimoire();
   }
+
   endTrace() {
     if (this.traceBroken) {
       this.traceBroken = false;
@@ -1478,30 +2217,100 @@ class GrimoireManager {
     }
     if (!this.tracing) return this.lastTraceResult;
     this.tracing = false;
-    const seq = this.trace;
-    this.trace = [];
-    const result = this.submitTrace(seq);
-    this.drawGrimoire();
-    return result;
+    if (this.trace.length >= 3) {
+      if (this.selectedClosed) {
+        return this.submitNodeShape(this.trace.slice(), true);
+      }
+      if (this.dragAddedCount >= 1 || this.clickAddedToFour) {
+        if (this.recognizeNodeShape(this.trace, false)) {
+          return this.submitNodeShape(this.trace.slice(), false);
+        }
+        if (this.trace.length === 3 && this.dragAddedCount >= 1) {
+          const result = this.recognizeNodeShape(this.trace, true);
+          if (result && result.spirit === 'fire') {
+            return this.submitNodeShape(this.trace.slice(), true);
+          }
+        }
+        if (this.trace.length === 4) {
+          const result = this.recognizeNodeShape(this.trace, true);
+          if (result && (result.spirit === 'thunder' || result.spirit === 'water')) {
+            return this.submitNodeShape(this.trace.slice(), true);
+          }
+        }
+        if (this.trace.length === 5) {
+          const result = this.recognizeNodeShape(this.trace, true);
+          if (result && result.spirit === 'shadow') {
+            return this.submitNodeShape(this.trace.slice(), true);
+          }
+        }
+      }
+    }
+    this.refreshGrimoireUI();
+    return this.lastTraceResult;
   }
 
   grimoireDesc() {
+    if (this.selectionError) return this.selectionError;
+    const result = this.currentShapeResult();
+    if (result) {
+      const c = COLORS[result.formId - 1];
+      const possessed = !!(window.game && game.spiritEntry && game.spiritEntry(result.formId));
+      const released = !window.game || !game.releasedForms || game.releasedForms.has(result.formId);
+      return result.shapeSymbol + ' ' + c.spirit + (released ? (possessed ? ' 延長' : ' 憑依') : ' 🔒未解放') +
+        ' · ×' + result.totalPowerMultiplier.toFixed(2) +
+        (result.isMonochrome ? ' ✦同色覚醒' : '') +
+        (result.crossesGhost ? ' · 残像交差' : '');
+    }
+    if (this.trace.length > 0) {
+      const selected = this.trace.map(id => this.nodeById(id)).filter(Boolean);
+      const sameColor = selected.length >= 2 &&
+        selected.every(pt => pt.color === selected[0].color);
+      return this.trace.length + '体共鳴中' + (sameColor ? ' · 同色' : '');
+    }
     if (this.guideForm >= 1 && this.guideForm <= 5) {
       const c = COLORS[this.guideForm - 1];
-      return '🛡 バリアは' + c.icon + c.spirit + '！' + c.shapeName + '(' + c.shape + ')を描いて憑依しよう！';
+      return '🛡 バリアは' + c.icon + c.spirit + '！' + c.shape + c.shapeName + 'の結び方をなぞろう！';
     }
     if (this.frozenPoints.size > 0) {
-      return '🧊 凍った点はタップで解凍できるよ（攻撃を当てても1つずつ解凍）。図形を一筆で描いて精霊に憑依！';
+      return '🧊 凍った精霊点はタップで解凍できるよ';
     }
-    return '図形を一筆で描いて精霊に憑依！契約15秒・描き直しで延長＋オーバードライブ。最大2柱（Z＝1柱目／X＝2柱目・合体技）。お邪魔点はクリックで破棄。';
+    return '周りの精霊たちを結んで集める';
   }
+
+  updateGrimoireControls() {
+    (this.grimoireControlButtons || []).forEach(btn => {
+      if (!btn || !btn.dataset) return;
+      const kind = btn.dataset.kind;
+      if (kind === 'hint') {
+        const formId = Number(btn.dataset.formId);
+        const released = !window.game || !game.releasedForms || game.releasedForms.has(formId);
+        const possessed = !!(window.game && game.spiritEntry && game.spiritEntry(formId));
+        btn.classList.toggle('active', !!(this.hintPattern && this.hintPattern.formId === formId));
+        btn.classList.toggle('locked', !released);
+        btn.style.opacity = this.hintPattern && this.hintPattern.formId === formId
+          ? '1' : possessed ? '0.95' : released ? '' : '0.45';
+      } else if (kind === 'reset') {
+        btn.disabled = this.trace.length === 0;
+        btn.style.display = this.trace.length > 0 ? '' : 'none';
+      } else if (kind === 'refresh') {
+        btn.disabled = this.refreshCooldownFrames > 0;
+      }
+    });
+  }
+
   refreshGrimoireUI() {
     if (!this.grimoireCanvas) { this.render(); return; }
     const titleEl = document.getElementById('puzzleTitle');
     const descEl = document.getElementById('puzzleDesc');
     if (titleEl) titleEl.textContent = '📖 魔導書';
-    if (descEl) descEl.textContent = this.grimoireDesc();
+    if (descEl) {
+      descEl.textContent = this.grimoireDesc();
+      const result = this.currentShapeResult();
+      descEl.style.color = this.selectionError ? '#fda4af'
+        : result ? ELEMENTAL_NODE_STYLES[result.spirit].fill : '';
+    }
     this.grimoireCanvas.classList.toggle('glow', this.glowFrames > 0);
+    this.updateGrimoireControls();
     this.drawGrimoire();
   }
 
@@ -1509,7 +2318,7 @@ class GrimoireManager {
   // 精霊5色の粒子(残像付き)。装飾のみで描画座標には影響しない。
   // ガイド・お邪魔点・凍結マークはこの後に描かれるので演出に隠れない。
   drawGrimoireOpenFx(ctx, fxP) {
-    const cx = GRIMOIRE_POINTS[5].x, cy = GRIMOIRE_POINTS[5].y;
+    const cx = GRIMOIRE_CENTER_X, cy = GRIMOIRE_CENTER_Y;
     const fade = 1 - fxP;
     // 放射状の閃光(開いた瞬間に中心から光が弾ける)
     ctx.save();
@@ -1561,7 +2370,7 @@ class GrimoireManager {
     for (let s = 0; s < starOrder.length - 1; s++) {
       const seg = Math.max(0, Math.min(1, starTotal - s));
       if (seg <= 0) break;
-      const a = GRIMOIRE_POINTS[starOrder[s]], b = GRIMOIRE_POINTS[starOrder[s + 1]];
+      const a = this.grimoirePoints[starOrder[s]], b = this.grimoirePoints[starOrder[s + 1]];
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(a.x + (b.x - a.x) * seg, a.y + (b.y - a.y) * seg);
     }
@@ -1571,7 +2380,7 @@ class GrimoireManager {
     ctx.lineWidth = 1.8;
     ctx.stroke();
     ctx.restore();
-    // 光の帯がパネルを横切るスイープ(ページをめくる光)
+    // 光の帯が魔法陣を横切るスイープ
     ctx.save();
     const sweepX = -90 + fxP * (GRIMOIRE_W + 180);
     const sweep = ctx.createLinearGradient(sweepX - 55, 0, sweepX + 55, 0);
@@ -1614,21 +2423,11 @@ class GrimoireManager {
         ctx.restore();
       }
     }
-    // 画面の縁が金色に光る縁取り
-    ctx.save();
-    ctx.globalAlpha = 0.85 * Math.sin(Math.min(1, fxP * 1.25) * Math.PI);
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(2, 2, GRIMOIRE_W - 4, GRIMOIRE_H - 4);
-    ctx.globalAlpha *= 0.45;
-    ctx.lineWidth = 7;
-    ctx.strokeRect(5, 5, GRIMOIRE_W - 10, GRIMOIRE_H - 10);
-    ctx.restore();
   }
 
   // 閉じる演出の装飾描画: 精霊5色の粒子が中心へ吸い込まれ、輪が縮む。
   drawGrimoireCloseFx(ctx, fxP) {
-    const cx = GRIMOIRE_POINTS[5].x, cy = GRIMOIRE_POINTS[5].y;
+    const cx = GRIMOIRE_CENTER_X, cy = GRIMOIRE_CENTER_Y;
     const fade = 1 - fxP;
     ctx.save();
     ctx.globalAlpha = 0.7 * fade;
@@ -1660,11 +2459,28 @@ class GrimoireManager {
     }
   }
 
+  straightTracePoints() {
+    return this.trace.map(index => {
+      const pt = this.nodeById(index);
+      return pt ? { x: pt.x, y: pt.y, index } : null;
+    }).filter(Boolean);
+  }
+
   drawGrimoire() {
     const canvas = this.grimoireCanvas;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    if (ctx.clearRect) ctx.clearRect(0, 0, GRIMOIRE_W, GRIMOIRE_H);
+    // アクション画面全体の透明キャンバスを消してから、魔法陣の論理座標を
+    // プレイヤーの周りへ配置する。背景や枠は描かず、点・線・演出だけを重ねる。
+    if (this.grimoireOpen || this.closeFxFrames > 0) this.updateGrimoireAnchor();
+    if (ctx.setTransform) ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (ctx.clearRect) ctx.clearRect(0, 0, GRIMOIRE_CANVAS_W, GRIMOIRE_CANVAS_H);
+    if (ctx.setTransform) {
+      ctx.setTransform(
+        this.grimoireDrawScale, 0, 0, this.grimoireDrawScale,
+        this.grimoireDrawOffsetX, this.grimoireDrawOffsetY
+      );
+    }
     // 開く演出の進行度(0→1)。終わっていれば1(通常描画)。
     const fxP = this.openFxFrames > 0 ? 1 - this.openFxFrames / GRIMOIRE_OPEN_FX_FRAMES : 1;
     if (fxP < 1) this.drawGrimoireOpenFx(ctx, fxP);
@@ -1672,35 +2488,105 @@ class GrimoireManager {
     if (!this.grimoireOpen && this.closeFxFrames > 0) {
       this.drawGrimoireCloseFx(ctx, 1 - this.closeFxFrames / GRIMOIRE_CLOSE_FX_FRAMES);
     }
-    // ガイド(必要な図形を薄く表示)。開く演出に隠れないよう常にはっきり描く。
-    if (this.guideForm >= 1 && this.guideForm <= 5) {
-      const c = COLORS[this.guideForm - 1];
-      const seq = SHAPE_TRACES[this.guideForm];
+    // 残像インク(直前に成立した図形)。次の線が交わると倍率・持続が下がる。
+    if (this.ghostPattern && this.ghostPattern.segments) {
+      const ghostColor = ELEMENTAL_NODE_STYLES[this.ghostPattern.spirit].fill;
       ctx.save();
-      ctx.globalAlpha = 0.45;
-      ctx.strokeStyle = c.color;
-      ctx.lineWidth = 5;
-      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = ghostColor;
+      ctx.globalAlpha = 0.24;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([6, 7]);
+      ctx.lineCap = 'round';
+      this.ghostPattern.segments.forEach(segment => {
+        ctx.beginPath();
+        ctx.moveTo(segment.a.nx * GRIMOIRE_W, segment.a.ny * GRIMOIRE_H);
+        ctx.lineTo(segment.b.nx * GRIMOIRE_W, segment.b.ny * GRIMOIRE_H);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+    // ヒント／バリアガイドの結び方
+    if (this.hintPattern) {
+      const hintPoints = this.hintPattern.nodeIds
+        .map(id => this.nodeById(id)).filter(Boolean);
+      const hintColor = ELEMENTAL_NODE_STYLES[this.hintPattern.spirit].fill;
+      ctx.save();
+      ctx.strokeStyle = hintColor;
+      ctx.globalAlpha = 0.85;
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([6, 5]);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
       ctx.beginPath();
-      seq.forEach((pi, i) => {
-        const pt = GRIMOIRE_POINTS[pi];
+      hintPoints.forEach((pt, i) => {
         if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
       });
+      if (this.hintPattern.isClosed && hintPoints.length >= 3) ctx.closePath();
       ctx.stroke();
       ctx.restore();
     }
-    // 描画中の線
-    if (this.trace.length >= 2) {
-      ctx.save();
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      this.trace.forEach((pi, i) => {
-        const pt = GRIMOIRE_POINTS[pi];
-        if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+    // 選択中の精霊点を真っ直ぐ結ぶ。成立形の色で光り、残像交差は赤く警告。
+    const selectedPoints = this.straightTracePoints();
+    const currentResult = this.currentShapeResult();
+    const lineColor = currentResult
+      ? (currentResult.crossesGhost ? '#fb7185' : ELEMENTAL_NODE_STYLES[currentResult.spirit].fill)
+      : '#fde047';
+    if (selectedPoints.length >= 2) {
+      const layers = [
+        { color: 'rgba(4, 8, 18, 0.5)', width: 14, alpha: 1 },
+        { color: lineColor, width: 10, alpha: 0.4 },
+        { color: lineColor, width: 5, alpha: 1 }
+      ];
+      layers.forEach(layer => {
+        ctx.save();
+        ctx.strokeStyle = layer.color;
+        ctx.globalAlpha = layer.alpha;
+        ctx.lineWidth = layer.width;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        selectedPoints.forEach((pt, i) => {
+          if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.stroke();
+        ctx.restore();
       });
+    }
+    // 閉じる辺。始点へ戻れば実線、成立形として閉じられる場合は破線で予告。
+    const previewClosed = !this.selectedClosed && currentResult && currentResult.isClosed &&
+      this.trace.length >= 3;
+    if ((this.selectedClosed || previewClosed) && selectedPoints.length >= 3) {
+      const first = selectedPoints[0];
+      const last = selectedPoints[selectedPoints.length - 1];
+      ctx.save();
+      ctx.strokeStyle = lineColor;
+      ctx.globalAlpha = previewClosed ? 0.85 : 1;
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      if (previewClosed) ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(last.x, last.y);
+      ctx.lineTo(first.x, first.y);
       ctx.stroke();
       ctx.restore();
+    }
+    // 次の点へ向かう破線プレビュー
+    if (this.tracing && !this.selectedClosed && selectedPoints.length >= 1 &&
+        this.traceCursorX !== null && this.traceCursorY !== null) {
+      const last = selectedPoints[selectedPoints.length - 1];
+      if (Math.hypot(this.traceCursorX - last.x, this.traceCursorY - last.y) > 4) {
+        ctx.save();
+        ctx.strokeStyle = lineColor;
+        ctx.globalAlpha = 0.7;
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(last.x, last.y);
+        ctx.lineTo(this.traceCursorX, this.traceCursorY);
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     // お邪魔点(偽の点)
     this.junkPoints.forEach(j => {
@@ -1714,62 +2600,105 @@ class GrimoireManager {
       ctx.stroke();
       ctx.restore();
     });
-    // 光の点(開く演出中は順に灯る。ガイドの輪と氷結マークは常にはっきり表示)
-    GRIMOIRE_POINTS.forEach((pt, i) => {
-      const frozen = this.frozenPoints.has(i);
-      const inTrace = this.trace.includes(i);
-      const inGuide = this.guideForm >= 1 && SHAPE_TRACES[this.guideForm].includes(i);
-      // 点灯の進み具合: 点ごとに少しずらして灯る(全点が演出の前半で点灯完了)
-      const lit = fxP >= 1 ? 1 : Math.max(0, Math.min(1, (fxP - i * 0.08) / 0.18));
+    // 色付きの精霊点(ウィスプ)。羽と光の輪を持ち、選択順の番号を表示する。
+    this.grimoirePoints.forEach((pt, i) => {
+      const style = ELEMENTAL_NODE_STYLES[pt.color];
+      const frozen = this.frozenPoints.has(pt.id);
+      const selectedIndex = this.trace.indexOf(pt.id);
+      const selected = selectedIndex !== -1;
+      const inHint = this.isGuidePoint(pt.id);
+      const lit = fxP >= 1 ? 1 : Math.max(0, Math.min(1, (fxP - i * 0.07) / 0.18));
+      const pulse = 0.5 + 0.5 * Math.sin((this.pulseFrames / 60) * Math.PI * 2 / (2.1 + (i % 4) * 0.3));
       ctx.save();
-      if (inGuide) {
-        ctx.strokeStyle = COLORS[this.guideForm - 1].color;
-        ctx.globalAlpha = 0.8;
+      ctx.globalAlpha = 0.25 + 0.75 * lit;
+      if (inHint) {
+        ctx.strokeStyle = style.fill;
+        ctx.globalAlpha = 0.75 * lit;
         ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, 16, 0, Math.PI * 2); ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 21, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.25 + 0.75 * lit;
       }
       if (lit > 0 && lit < 1) {
-        // 灯る瞬間の光の輪+放射状の光線
         ctx.strokeStyle = '#fde047';
         ctx.globalAlpha = (1 - lit) * 0.7;
         ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, 10 + lit * 16, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 14 + lit * 16, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = (1 - lit) * 0.85;
         ctx.lineWidth = 2;
         for (let ray = 0; ray < 8; ray++) {
           const ang = (ray / 8) * Math.PI * 2 + i * 0.4;
-          const r0 = 12 + lit * 6, r1 = r0 + 6 + lit * 20;
+          const r0 = 16 + lit * 6, r1 = r0 + 6 + lit * 20;
           ctx.beginPath();
           ctx.moveTo(pt.x + Math.cos(ang) * r0, pt.y + Math.sin(ang) * r0);
           ctx.lineTo(pt.x + Math.cos(ang) * r1, pt.y + Math.sin(ang) * r1);
           ctx.stroke();
         }
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = 0.25 + 0.75 * lit;
       }
+      // 暗い下地と色の光
+      ctx.fillStyle = 'rgba(4, 8, 18, 0.55)';
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = frozen ? 'rgba(125, 211, 252, 0.7)' : style.glow;
+      ctx.globalAlpha = (selected ? 0.55 : 0.32) * lit;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, (selected ? 21 : 17) + pulse * 3, 0, Math.PI * 2);
+      ctx.fill();
       ctx.globalAlpha = 0.25 + 0.75 * lit;
-      ctx.fillStyle = frozen ? '#7dd3fc' : inTrace ? '#fde047' : '#e2e8f0';
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, i === 5 ? 8 : 10, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = frozen ? '#0369a1' : '#64748b';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, i === 5 ? 8 : 10, 0, Math.PI * 2); ctx.stroke();
+      // 羽
+      ctx.fillStyle = style.core;
+      ctx.globalAlpha = (selected ? 0.9 : 0.6) * lit;
+      ctx.save();
+      ctx.translate(pt.x - 11, pt.y - 3.5);
+      ctx.rotate(-24 * Math.PI / 180);
+      ctx.beginPath(); ctx.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.translate(pt.x + 11, pt.y - 3.5);
+      ctx.rotate(24 * Math.PI / 180);
+      ctx.beginPath(); ctx.ellipse(0, 0, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.globalAlpha = 0.25 + 0.75 * lit;
+      // 始点へ戻れる合図
+      if (this.trace.length === 3 && this.trace[0] === pt.id && !this.selectedClosed) {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4.5, 3]);
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 19, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (selected) {
+        ctx.strokeStyle = style.core;
+        ctx.globalAlpha = 0.95 * lit;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.25 + 0.75 * lit;
+      }
+      // 本体と色ラベル／選択順
+      ctx.fillStyle = frozen ? '#7dd3fc' : style.fill;
+      ctx.strokeStyle = style.core;
+      ctx.lineWidth = selected ? 2.5 : 1.6;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, selected ? 11 : 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(selected ? String(selectedIndex + 1) : style.label, pt.x, pt.y + 0.5);
       ctx.globalAlpha = 1;
       if (frozen) {
-        // タップで解凍できる合図の破線リング
         ctx.strokeStyle = '#7dd3fc';
         ctx.lineWidth = 2;
         ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 19, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
         ctx.fillStyle = '#e0f2fe';
         ctx.font = 'bold 13px sans-serif';
-        ctx.fillText('❄', pt.x - 7, pt.y - 12);
+        ctx.fillText('❄', pt.x, pt.y - 20);
       }
       ctx.restore();
     });
     // 解凍演出: 氷が割れる輪と飛び散る破片(タップ解凍・攻撃解凍共通)
     this.thawFx.forEach(fx => {
-      const pt = GRIMOIRE_POINTS[fx.index];
+      const pt = this.grimoirePoints[fx.index];
       const p = 1 - fx.frames / GRIMOIRE_THAW_FX_FRAMES;
       const fade = 1 - p;
       ctx.save();
@@ -1804,14 +2733,19 @@ class GrimoireManager {
     wrap.className = 'grimoire-wrap';
     const canvas = document.createElement('canvas');
     canvas.className = 'grimoire-canvas' + (this.glowFrames > 0 ? ' glow' : '');
-    canvas.width = GRIMOIRE_W;
-    canvas.height = GRIMOIRE_H;
+    canvas.width = GRIMOIRE_CANVAS_W;
+    canvas.height = GRIMOIRE_CANVAS_H;
     const toLocal = (e) => {
       const rect = (typeof canvas.getBoundingClientRect === 'function') ? canvas.getBoundingClientRect() : null;
-      if (!rect || !rect.width) return { x: e.clientX, y: e.clientY };
+      if (!rect || !rect.width || !rect.height) return { x: e.clientX, y: e.clientY };
+      // アクション画面全体の座標から、プレイヤーの周りに配置した
+      // 魔法陣の論理座標へ戻す。追従でずれた分もここで合わせる。
+      this.updateGrimoireAnchor();
+      const actionX = (e.clientX - rect.left) * GRIMOIRE_CANVAS_W / rect.width;
+      const actionY = (e.clientY - rect.top) * GRIMOIRE_CANVAS_H / rect.height;
       return {
-        x: (e.clientX - rect.left) * GRIMOIRE_W / rect.width,
-        y: (e.clientY - rect.top) * GRIMOIRE_H / rect.height
+        x: (actionX - this.grimoireDrawOffsetX) / this.grimoireDrawScale,
+        y: (actionY - this.grimoireDrawOffsetY) / this.grimoireDrawScale
       };
     };
     canvas.addEventListener('pointerdown', (e) => {
@@ -1820,7 +2754,10 @@ class GrimoireManager {
         try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
       }
       const pt = toLocal(e);
-      this.onGrimoirePointerDown(pt.x, pt.y);
+      this.onGrimoirePointerDown(pt.x, pt.y, e.button || 0);
+    });
+    canvas.addEventListener('contextmenu', (e) => {
+      if (e.preventDefault) e.preventDefault();
     });
     canvas.addEventListener('pointermove', (e) => {
       const pt = toLocal(e);
@@ -1829,24 +2766,77 @@ class GrimoireManager {
     canvas.addEventListener('pointerup', () => this.endTrace());
     canvas.addEventListener('pointerleave', () => { if (this.tracing) this.endTrace(); });
     wrap.appendChild(canvas);
-    // 図形対応表(未解放は🔒)
+    // 精霊ボタン(押すと結び方のヒント)＋戻す／呼換／閉じる
     const shapes = document.createElement('div');
     shapes.className = 'grimoire-shapes';
-    COLORS.forEach(c => {
+    this.grimoireControlButtons = [];
+    ELEMENTAL_SPIRIT_ORDER.forEach(element => {
+      const info = ELEMENTAL_SHAPE_INFO[element];
+      const c = COLORS[info.formId - 1];
       const released = window.game && game.releasedForms.has(c.formId);
-      const el = document.createElement('span');
-      el.className = 'grimoire-shape' + (released ? '' : ' locked');
-      el.textContent = released ? (c.shape + ' ' + c.icon + c.spirit) : (c.shape + ' 🔒？？？');
-      if (released) el.style.color = c.color;
-      shapes.appendChild(el);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'grimoire-shape' + (released ? '' : ' locked');
+      btn.dataset = { kind: 'hint', formId: String(c.formId) };
+      btn.textContent = info.shapeSymbol + ' ' + c.spirit;
+      btn.title = c.spirit + '（' + info.shapeLabel + '）の結び方を表示';
+      btn.style.color = ELEMENTAL_NODE_STYLES[element].fill;
+      btn.onclick = () => {
+        this.showHint(c.formId);
+        if (btn.blur) btn.blur();
+      };
+      shapes.appendChild(btn);
+      this.grimoireControlButtons.push(btn);
     });
+    const separator = document.createElement('span');
+    separator.textContent = '·';
+    separator.style.color = '#475569';
+    shapes.appendChild(separator);
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'grimoire-shape control';
+    resetBtn.dataset = { kind: 'reset' };
+    resetBtn.textContent = '↩ 戻す';
+    resetBtn.title = '結び直し';
+    resetBtn.onclick = () => {
+      this.clearSelection('');
+      this.refreshGrimoireUI();
+      if (resetBtn.blur) resetBtn.blur();
+    };
+    shapes.appendChild(resetBtn);
+    this.grimoireControlButtons.push(resetBtn);
+    const refreshBtn = document.createElement('button');
+    refreshBtn.type = 'button';
+    refreshBtn.className = 'grimoire-shape refresh';
+    refreshBtn.dataset = { kind: 'refresh' };
+    refreshBtn.textContent = '↻ 呼換';
+    refreshBtn.title = '周りの精霊を呼び直す';
+    refreshBtn.onclick = () => {
+      this.refreshGrimoirePage();
+      if (refreshBtn.blur) refreshBtn.blur();
+    };
+    shapes.appendChild(refreshBtn);
+    this.grimoireControlButtons.push(refreshBtn);
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'grimoire-shape control';
+    closeBtn.dataset = { kind: 'close' };
+    closeBtn.textContent = '✕';
+    closeBtn.title = '集めるのをやめる (Tab / Esc)';
+    closeBtn.onclick = () => {
+      this.closeGrimoire();
+      if (closeBtn.blur) closeBtn.blur();
+    };
+    shapes.appendChild(closeBtn);
+    this.grimoireControlButtons.push(closeBtn);
     wrap.appendChild(shapes);
     boardEl.appendChild(wrap);
     this.grimoireCanvas = canvas;
+    this.updateGrimoireControls();
     this.drawGrimoire();
   }
 
-  // ---- 描画(アクション画面上のオーバーレイ) ----
+  // ---- 描画(薄暗くなったアクション画面へ直接描く) ----
   render() {
     const titleEl = document.getElementById('puzzleTitle');
     const descEl = document.getElementById('puzzleDesc');
@@ -1940,7 +2930,7 @@ const STAGES = [
 const TUTORIAL_STEPS = [
   '① A・D（←→）で右に進んでみよう！',
   '② Spaceでジャンプしてみよう！',
-  '③ Eキーで魔導書を開いて△三角形を描こう！',
+  '③ Eキーで魔導書を開いて、3点を結んで△三角形を作ろう！',
   '④ Zでダッシュ！',
   '⑤ 赤の壁は🔥突進で突破しよう！'
 ];
@@ -2256,7 +3246,7 @@ class ActionGame {
       document.getElementById('overlayTitle').textContent = 'PUZZLE SHIFT KNIGHT';
       const best = this.loadHighScore();
       document.getElementById('overlayDesc').innerHTML =
-        'ステージごとに精霊が解放！魔導書に図形を描いて憑依（契約15秒・最大2柱）し、その力でギミックを突破してゴールを目指そう！<br>' +
+        'ステージごとに精霊が解放！色付きの精霊点を結んで憑依（最大2柱）し、その力でギミックを突破してゴールを目指そう！<br>' +
         '△フレア ×ソラ ―リーフ □ボルト ☆シェイド／Z＝1柱目・X＝2柱目（合体技）・E/Tab＝魔導書を開閉<br>' +
         (best
           ? `<br>🏆 ハイスコア: <b style="color:#fde047">${best.score} pts</b> (ランク ${best.rank})`
@@ -2353,7 +3343,7 @@ class ActionGame {
     this.renderFormBar();
   }
 
-  // ---- 憑依(図形描きで形態になる。契約15秒・最大2柱) ----
+  // ---- 憑依(精霊点を結んで形態になる。最大2柱) ----
   spiritEntry(formId) {
     return this.player && this.player.spirits
       ? this.player.spirits.find(sp => sp.formId === formId) : undefined;
@@ -2396,23 +3386,45 @@ class ActionGame {
     this.updateHUD(true);
     return true;
   }
-  // 図形が成立したとき・解放直後に呼ばれる。憑依中の精霊を描き直すと契約延長+オーバードライブ。
+  // 憑依中の精霊の合算倍率(最大の倍率 × 2柱目ボーナス)
+  totalPuzzlePowerMultiplier() {
+    const spirits = this.player && this.player.spirits ? this.player.spirits : [];
+    if (spirits.length === 0) return 1;
+    const max = Math.max(...spirits.map(sp => sp.powerMultiplier || 1));
+    return Number((max * (1 + (spirits.length - 1) * 0.18)).toFixed(2));
+  }
+
+  // 図形が成立したとき・解放直後に呼ばれる。
+  // パズルの出来で契約時間が変わる。基準15秒、残像回避+2秒/交差-2秒、
+  // 同色+3秒でオーバードライブ。描き直しは算出時間の75%延長(上限24秒)。
   possessSpirit(formId, opts = {}) {
     const p = this.player;
     if (!p) return false;
     const cInfo = COLORS[formId - 1];
-    // 解放済みの精霊だけ憑依できる(未解放は図形を描いても憑依できない)
+    // 解放済みの精霊だけ憑依できる(未解放は図形を結んでも憑依できない)
     if (!this.releasedForms.has(formId)) {
       this.addFloatingText(p.x, p.y - 10, `🔒 ${cInfo.spirit}はまだ解放されていないよ！`, '#94a3b8');
       return false;
     }
+    const result = opts.puzzleResult || null;
+    const durationSec = result
+      ? 15 + (result.crossesGhost ? -2 : 2) + (result.isMonochrome ? 3 : 0)
+      : CONTRACT_FRAMES / 60;
+    const durationFrames = opts.contract || Math.round(durationSec * 60);
+    const powerMultiplier = result ? result.totalPowerMultiplier : 1;
     const existing = this.spiritEntry(formId);
     if (existing) {
-      // 描き直し: 契約が15秒に回復し、残り契約時間中は覚醒アクションが使える
-      existing.contract = opts.contract || CONTRACT_FRAMES;
-      existing.overdrive = true;
-      p.awaken[formId] = existing.contract;
-      this.addFloatingText(p.x - 16, p.y - 18, `🔥 ${cInfo.spirit}オーバードライブ！契約延長`, '#fde047');
+      existing.contract = opts.contract
+        ? opts.contract
+        : Math.min(CONTRACT_MAX_FRAMES, existing.contract + Math.round(durationFrames * 0.75));
+      existing.overdrive = existing.overdrive || !!(result && result.isMonochrome) || !!opts.overdrive;
+      existing.powerMultiplier = Math.max(existing.powerMultiplier || 1, powerMultiplier);
+      p.awaken[formId] = existing.overdrive ? existing.contract : 0;
+      this.addFloatingText(p.x - 16, p.y - 18,
+        existing.overdrive && result && result.isMonochrome
+          ? `✦ ${cInfo.spirit}同色オーバードライブ！契約延長 ×${powerMultiplier.toFixed(2)}`
+          : `✨ ${cInfo.spirit}契約延長 ×${powerMultiplier.toFixed(2)}`,
+        '#fde047');
     } else {
       // 同時憑依は最大2柱。3柱目を描くと古い方が外れる。
       if (p.spirits.length >= 2) {
@@ -2421,12 +3433,15 @@ class ActionGame {
         const oldInfo = COLORS[old.formId - 1];
         this.addFloatingText(p.x - 16, p.y - 26, `${oldInfo.icon} ${oldInfo.spirit}が離れた`, '#94a3b8');
       }
-      const contract = opts.contract || CONTRACT_FRAMES;
-      p.spirits.push({ formId, contract, overdrive: !!opts.overdrive });
-      p.awaken[formId] = opts.overdrive ? contract : 0;
+      const overdrive = !!opts.overdrive || !!(result && result.isMonochrome);
+      p.spirits.push({ formId, contract: durationFrames, overdrive, powerMultiplier });
+      p.awaken[formId] = overdrive ? durationFrames : 0;
       if (!opts.quiet) {
         this.addFloatingText(p.x - 16, p.y - 18,
-          `✨ ${cInfo.icon}${cInfo.spirit}憑依！契約${Math.round(contract / 60)}秒`, cInfo.color);
+          overdrive && result && result.isMonochrome
+            ? `✦ ${cInfo.icon}${cInfo.spirit}同色オーバードライブ！契約${Math.round(durationFrames / 60)}秒 ×${powerMultiplier.toFixed(2)}`
+            : `✨ ${cInfo.icon}${cInfo.spirit}憑依！契約${Math.round(durationFrames / 60)}秒 ×${powerMultiplier.toFixed(2)}`,
+          cInfo.color);
       }
     }
     this.syncPossession();
@@ -2492,8 +3507,8 @@ class ActionGame {
       slot.id = `formSlot${fid}`;
       if (entry) slot.style.borderColor = cInfo.color;
       const status = !released ? '🔒 未解放'
-        : entry ? `憑依中（${slotIdx === 0 ? 'Z' : 'X'}）`
-        : `${cInfo.shape}を描いて憑依`;
+        : entry ? `憑依中（${slotIdx === 0 ? 'Z' : 'X'}）×${(entry.powerMultiplier || 1).toFixed(2)}`
+        : `${cInfo.shape}を結んで憑依`;
       slot.innerHTML = `
         <span class="key-num">${cInfo.shape}</span>
         <span class="time-badge" id="slotContract${fid}" style="display:${entry ? 'block' : 'none'}">${entry ? '契約 ' + Math.ceil(entry.contract / 60) + 's' : ''}</span>
@@ -2506,7 +3521,7 @@ class ActionGame {
       slot.onclick = () => {
         // スロットは表示用。クリックすると魔導書が出現し、図形を描いて憑依する。
         if (window.puzzles) puzzles.openGrimoire('key');
-        if (released) this.addFloatingText(this.player.x - 20, this.player.y - 14, `${cInfo.shape}${cInfo.shapeName}を描いて${cInfo.spirit}に憑依！`, cInfo.color);
+        if (released) this.addFloatingText(this.player.x - 20, this.player.y - 14, `${cInfo.shape}${cInfo.shapeName}を結んで${cInfo.spirit}に憑依！`, cInfo.color);
       };
       bar.appendChild(slot);
     });
@@ -2537,13 +3552,13 @@ class ActionGame {
       lines.push(`<div>❓ <b>？？？</b>：次の精霊は <b style="color:${next.color}">${next.icon} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
     }
     if (known >= 1) {
-      lines.push('<div>📖 <b>憑依</b>：魔導書に図形を描くと契約15秒で憑依。描き直すと延長＋<b style="color:#fde047">オーバードライブ</b>（覚醒アクション）。最大2柱、Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉</div>');
+      lines.push('<div>📖 <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。最大2柱、Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉</div>');
       lines.push('<div>🤝 <b>合体技</b>（X）：🔥フレア＋🌑シェイド＝影入りダッシュ（敵とP壁を透過）／🔥フレア＋⚡ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>');
     }
     if (known >= 2) lines.push('<div><b style="color:#7dd3fc">💎 隠し</b>：精霊の力で上空の秘密ルートへ！</div>');
     if (extra.awaken) lines.push('<div><b style="color:#fde047">🔥 覚醒</b>：精霊解放時に自動憑依＋10秒オーバードライブ！</div>');
-    if (extra.freeze) lines.push('<div><b style="color:#7dd3fc">🧊 氷結</b>：ガーディアンやボスが魔導書の点を凍らせる。凍った点はタップで解凍できるよ！アクションの攻撃を当てても1つずつ解凍！</div>');
-    if (extra.boss) lines.push('<div><b style="color:#c084fc">👑 カラーシフト・ボス</b>：弱点の色が変わる！魔導書のガイドを見て素早く図形を描き、同じ色のアクションで大ダメージ＆スタン。違う色は反撃される！お邪魔点はクリックで破棄！</div>');
+    if (extra.freeze) lines.push('<div><b style="color:#7dd3fc">🧊 氷結</b>：ガーディアンやボスが精霊点を凍らせる。凍った点はタップで解凍できるよ！アクションの攻撃を当てても1つずつ解凍！</div>');
+    if (extra.boss) lines.push('<div><b style="color:#c084fc">👑 カラーシフト・ボス</b>：弱点の色が変わる！魔導書のガイドを見て素早く精霊点を結び、同じ色のアクションで大ダメージ＆スタン。違う色は反撃される！お邪魔点はクリックで破棄！</div>');
     box.innerHTML = lines.join('');
   }
 
