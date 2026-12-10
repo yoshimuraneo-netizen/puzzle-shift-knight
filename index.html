@@ -771,7 +771,7 @@
         移動: <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> |
         ジャンプ: <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> |
         アクション: <kbd>Z</kbd>(1柱目) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
-        憑依: <kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させ、色付きの精霊点を結ぶ(最大2柱) |
+        憑依: <kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させ、色付きの精霊点を結ぶ(ステージ1は1柱まで・ステージ2から最大2柱) |
         崖際ジャンプ＆先行入力 0.1秒対応
       </div>
       <div class="touch-controls">
@@ -3222,7 +3222,7 @@ class ActionGame {
       invuln: 0,
       form: 0,        // 1柱目に憑依中の精霊formId(0=なし)。spirits[0]と同期する
       form2: 0,       // 2柱目に憑依中の精霊formId(0=なし)。spirits[1]と同期する
-      spirits: [],    // 憑依中の精霊 [{formId, contract, overdrive}](最大2柱・古い順)
+      spirits: [],    // 憑依中の精霊 [{formId, contract, overdrive}](ステージ1は1柱・ステージ2から最大2柱・古い順)
       awaken: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
       actionCd: 0,
       dashTimer: 0,
@@ -3247,7 +3247,7 @@ class ActionGame {
       document.getElementById('overlayTitle').textContent = 'PUZZLE SHIFT KNIGHT';
       const best = this.loadHighScore();
       document.getElementById('overlayDesc').innerHTML =
-        'ステージごとに精霊が解放！色付きの精霊点を結んで憑依（最大2柱）し、その力でギミックを突破してゴールを目指そう！<br>' +
+        'ステージごとに精霊が解放！色付きの精霊点を結んで憑依（ステージ1は1柱まで、ステージ2から最大2柱）し、その力でギミックを突破してゴールを目指そう！<br>' +
         '△フレア ×ソラ ―リーフ □ボルト ☆シェイド／Z＝1柱目・X＝2柱目（合体技）・E/Tab＝魔導書を開閉<br>' +
         (best
           ? `<br>🏆 ハイスコア: <b style="color:#fde047">${best.score} pts</b> (ランク ${best.rank})`
@@ -3295,7 +3295,11 @@ class ActionGame {
     const newly = (STAGE_SPIRITS[idx] || []).filter(fid => this.releaseSpirit(fid));
     if (newly.length === 0) return newly;
     const names = newly.map(fid => COLORS[fid - 1].spirit).join('と');
-    if (window.puzzles) puzzles.showToast(`✨ ${names}解放！`, '#fde047');
+    if (window.puzzles) {
+      puzzles.showToast(idx === 1
+        ? `✨ ${names}解放！2柱同時憑依が解禁！`
+        : `✨ ${names}解放！`, '#fde047');
+    }
     sfx.play('win');
     const first = newly[0];
     this.awakenColor(first, 600);
@@ -3344,7 +3348,11 @@ class ActionGame {
     this.renderFormBar();
   }
 
-  // ---- 憑依(精霊点を結んで形態になる。最大2柱) ----
+  // ---- 憑依(精霊点を結んで形態になる。ステージ1は1柱、ステージ2から最大2柱) ----
+  // 同時憑依できる上限。組み合わせ(2柱同時)はステージ2から解禁する。
+  maxPossession() {
+    return this.stageIndex >= 1 ? 2 : 1;
+  }
   spiritEntry(formId) {
     return this.player && this.player.spirits
       ? this.player.spirits.find(sp => sp.formId === formId) : undefined;
@@ -3427,8 +3435,9 @@ class ActionGame {
           : `✨ ${cInfo.spirit}契約延長 ×${powerMultiplier.toFixed(2)}`,
         '#fde047');
     } else {
-      // 同時憑依は最大2柱。3柱目を描くと古い方が外れる。
-      if (p.spirits.length >= 2) {
+      // 同時憑依はステージ1で1柱、ステージ2から最大2柱。
+      // 上限を超えて描くと古い方が外れる。
+      while (p.spirits.length >= this.maxPossession()) {
         const old = p.spirits.shift();
         this.onSpiritLeave(old.formId);
         const oldInfo = COLORS[old.formId - 1];
@@ -3553,7 +3562,7 @@ class ActionGame {
       lines.push(`<div>❓ <b>？？？</b>：次の精霊は <b style="color:${next.color}">${next.icon} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
     }
     if (known >= 1) {
-      lines.push('<div>📖 <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。最大2柱、Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉</div>');
+      lines.push('<div>📖 <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉</div>');
       lines.push('<div>🤝 <b>合体技</b>（X）：🔥フレア＋🌑シェイド＝影入りダッシュ（敵とP壁を透過）／🔥フレア＋⚡ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>');
     }
     if (known >= 2) lines.push('<div><b style="color:#7dd3fc">💎 隠し</b>：精霊の力で上空の秘密ルートへ！</div>');
