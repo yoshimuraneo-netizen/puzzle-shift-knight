@@ -2777,7 +2777,8 @@ class GrimoireManager {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'grimoire-shape' + (released ? '' : ' locked');
-      btn.dataset = { kind: 'hint', formId: String(c.formId) };
+      btn.dataset.kind = 'hint';
+      btn.dataset.formId = String(c.formId);
       btn.textContent = info.shapeSymbol + ' ' + c.spirit;
       btn.title = c.spirit + '（' + info.shapeLabel + '）の結び方を表示';
       btn.style.color = ELEMENTAL_NODE_STYLES[element].fill;
@@ -2795,7 +2796,7 @@ class GrimoireManager {
     const resetBtn = document.createElement('button');
     resetBtn.type = 'button';
     resetBtn.className = 'grimoire-shape control';
-    resetBtn.dataset = { kind: 'reset' };
+    resetBtn.dataset.kind = 'reset';
     resetBtn.textContent = '↩ 戻す';
     resetBtn.title = '結び直し';
     resetBtn.onclick = () => {
@@ -2808,7 +2809,7 @@ class GrimoireManager {
     const refreshBtn = document.createElement('button');
     refreshBtn.type = 'button';
     refreshBtn.className = 'grimoire-shape refresh';
-    refreshBtn.dataset = { kind: 'refresh' };
+    refreshBtn.dataset.kind = 'refresh';
     refreshBtn.textContent = '↻ 呼換';
     refreshBtn.title = '周りの精霊を呼び直す';
     refreshBtn.onclick = () => {
@@ -2820,7 +2821,7 @@ class GrimoireManager {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'grimoire-shape control';
-    closeBtn.dataset = { kind: 'close' };
+    closeBtn.dataset.kind = 'close';
     closeBtn.textContent = '✕';
     closeBtn.title = '集めるのをやめる (Tab / Esc)';
     closeBtn.onclick = () => {
