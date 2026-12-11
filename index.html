@@ -4758,51 +4758,91 @@ class ActionGame {
       ctx.beginPath(); ctx.arc(-17, -22 - bob - flap, 2.2, 0, Math.PI * 2); ctx.fill();
     }
 
-    // 脚(小さい鎧の足。移動中は交互に)
-    const step = moving ? Math.sin(this.fxTime * 0.35) * 3 : 0;
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(-7 + step, -6, 6, 6);
-    ctx.fillRect(2 - step, -6, 6, 6);
-    ctx.fillStyle = '#64748b';
-    ctx.fillRect(-7 + step, -2, 7, 2);
-    ctx.fillRect(2 - step, -2, 7, 2);
+    // 体も進行方向を向く: 右向き基準で胴・紋章・腕・足を前方へ寄せ、
+    // 後ろの腕は小さく暗くして横向きの体にする(p.dir 反転で左向きにもなる)。
+    const body = 2.5; // 体の前方への寄せ量
+    const lean = moving ? 0.06 : 0; // 移動中はわずかに前傾
+    ctx.save();
+    ctx.translate(0, -6);
+    ctx.rotate(lean);
+    ctx.translate(0, 6);
 
-    // 胴の鎧(白銀+胸の紋章が精霊色に光る)
-    ctx.fillStyle = '#cbd5e1';
-    ctx.beginPath(); ctx.roundRect(-9, -19 - bob, 18, 14, 5); ctx.fill();
+    // 脚(小さい鎧の足。移動中は交互に、前足を前へ)
+    const step = moving ? Math.sin(this.fxTime * 0.35) * 3.5 : 0;
+    ctx.fillStyle = '#7c8aa0'; // 後ろ足は暗く
+    ctx.fillRect(-6 + body - step, -6, 6, 6);
     ctx.fillStyle = '#94a3b8';
-    ctx.fillRect(-9, -9 - bob, 18, 3);
+    ctx.fillRect(1 + body + step, -6, 6, 6);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-6 + body - step, -2, 7, 2);
+    ctx.fillRect(1 + body + step, -2, 8, 2); // つま先は進行方向へ
+
+    // 後ろの腕(小さく暗く、体の後ろ側)
+    ctx.fillStyle = '#8b9bb4';
+    ctx.beginPath(); ctx.roundRect(-9 + body, -16 - bob, 5, 9, 2.5); ctx.fill();
+
+    // 胴の鎧(白銀+胸の紋章が精霊色に光る)。胸を前方へ張り出す形
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.moveTo(-8 + body, -19 - bob);
+    ctx.quadraticCurveTo(6 + body, -20 - bob, 10 + body, -15 - bob);
+    ctx.quadraticCurveTo(11 + body, -9 - bob, 7 + body, -6 - bob);
+    ctx.lineTo(-6 + body, -6 - bob);
+    ctx.quadraticCurveTo(-9 + body, -12 - bob, -8 + body, -19 - bob);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-7 + body, -9 - bob, 16, 3);
     ctx.fillStyle = accent;
     ctx.shadowColor = accent; ctx.shadowBlur = spirit ? 7 : 0;
     ctx.beginPath();
-    ctx.moveTo(0, -17 - bob); ctx.lineTo(4, -13 - bob); ctx.lineTo(0, -9 - bob); ctx.lineTo(-4, -13 - bob);
+    ctx.moveTo(3 + body, -17 - bob); ctx.lineTo(7 + body, -13 - bob); ctx.lineTo(3 + body, -9 - bob); ctx.lineTo(-1 + body, -13 - bob);
     ctx.closePath(); ctx.fill();
     ctx.shadowBlur = 0;
-    // 腕(前側)
+    // 前の腕(体の前側、移動中は前後に振る)
+    const swing = moving ? Math.sin(this.fxTime * 0.35) * 2.5 : 0;
     ctx.fillStyle = '#aebacd';
-    ctx.beginPath(); ctx.roundRect(6, -17 - bob, 6, 10, 3); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(7 + body + swing, -17 - bob, 6, 10, 3); ctx.fill();
+    ctx.restore();
 
-    // 兜(大きなドーム+中央の稜線)
+    // 兜(大きなドーム+中央の稜線)。顔は進行方向を向く:
+    // 右向き基準で描き、面頬・目・格子を前方へ寄せて横顔寄りにする
+    // (全体は p.dir で反転するので、左へ進むときは顔も左を向く)。
+    const face = 2; // 顔の前方への寄せ量(頭は体の真ん中、顔だけ少し前へ)
+    // 兜(頭)は体の真ん中(胴の中心 x=2.5)に置き、体より小さくして
+    // 人間に近い比率にする: 首元を支点に縮小して描く
+    ctx.fillStyle = '#94a3b8'; // 首
+    ctx.fillRect(0, -21 - bob, 5, 4);
+    ctx.save();
+    ctx.translate(2.5, -19 - bob);
+    ctx.scale(0.68, 0.68);
+    ctx.translate(-1, 19 + bob);
     ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath(); ctx.arc(0, -24 - bob, 13, Math.PI, 0); ctx.fill();
-    ctx.fillRect(-13, -24 - bob, 26, 9);
+    ctx.beginPath(); ctx.arc(1, -24 - bob, 13, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-12, -24 - bob, 26, 9);
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(-13, -17 - bob, 26, 3);
+    ctx.fillRect(-12, -17 - bob, 26, 3);
     ctx.fillStyle = '#f1f5f9';
-    ctx.fillRect(-2, -37 - bob, 4, 13);
-    // 面頬のスリットと、精霊色に光る目
+    ctx.fillRect(face - 2, -37 - bob, 4, 13);
+    // 面頬のスリットと、精霊色に光る目(前方の目を大きく、後方は細く)
     ctx.fillStyle = '#0f172a';
-    ctx.beginPath(); ctx.roundRect(-10, -27 - bob, 20, 6, 3); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(-10 + face, -27 - bob, 20, 6, 3); ctx.fill();
     ctx.fillStyle = accent;
     ctx.shadowColor = accent; ctx.shadowBlur = 8;
-    ctx.fillRect(2, -25.5 - bob, 6, 3);
-    ctx.fillRect(-8, -25.5 - bob, 5, 3);
+    ctx.fillRect(2 + face, -25.5 - bob, 6.5, 3);
+    ctx.fillRect(-8 + face, -25.5 - bob, 3.5, 3);
     ctx.shadowBlur = 0;
     // 口元の格子
     ctx.fillStyle = '#64748b';
-    for (let i = 0; i < 4; i++) ctx.fillRect(-6 + i * 4, -19.5 - bob, 2, 3.5);
+    for (let i = 0; i < 4; i++) ctx.fillRect(-6 + face + i * 4, -19.5 - bob, 2, 3.5);
+    ctx.restore();
 
-    // 精霊ごとのパーツ
+    // 精霊ごとのパーツ(兜に付く炎の角・葉も同じ縮小で描く)
+    if (form === 1 || form === 3) {
+      ctx.save();
+      ctx.translate(2.5, -19 - bob);
+      ctx.scale(0.68, 0.68);
+      ctx.translate(-1, 19 + bob);
+    }
     if (form === 1) { // 炎の角(逐格で揺れる)
       const fl = Math.floor(this.fxTime / 5) % 2;
       [-9, 9].forEach((hx, i) => {
@@ -4828,7 +4868,9 @@ class ActionGame {
       ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(0, -36 - bob); ctx.quadraticCurveTo(2, -42 - bob, 5, -44 - bob); ctx.stroke();
       ctx.lineWidth = 1;
-    } else if (form === 4) { // 電気の輪(回転する楕円+稲妻)
+    }
+    if (form === 1 || form === 3) ctx.restore();
+    if (form === 4) { // 電気の輪(回転する楕円+稲妻)
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
       ctx.shadowColor = '#facc15'; ctx.shadowBlur = 6;
       ctx.beginPath(); ctx.ellipse(0, -15 - bob, 19, 6.5, Math.sin(this.fxTime * 0.08) * 0.18, 0, Math.PI * 2); ctx.stroke();
