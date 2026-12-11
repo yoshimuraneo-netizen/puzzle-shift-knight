@@ -2951,6 +2951,18 @@ const TUTORIAL_STEPS = [
   '⑤ 赤の壁は🔥突進で突破しよう！'
 ];
 
+// 熾焰火球(Blazing Fireball)像素風VFXをフレアの炎ダッシュに適用。
+// 調色盤は暗→亮の色階、描画は3px格子に吸着した色塊(12fps逐格)で、
+// 加法混色ではなく亮度→色階の硬門檻で分層する。參數は window.FIREBALL_FX で調整可。
+const FIREBALL_FX = {
+  tailLength: 1, sparks: 22, debris: 8, ringSize: 1, size: 1, gain: 1,
+  density: 1, dither: 0, res: 1, hitstop: 0.1, shake: 2, flash: 0.7, snap: 2.2, speed: 1
+};
+const FIRE_RAMP = ['#a32a1c', '#d8471f', '#ff823e', '#ffb45e', '#ffe39a', '#fffbe8'];
+const SMOKE_RAMP = ['#3a3340', '#524850', '#6c6064', '#877a78', '#a0928a'];
+const STONE_RAMP = ['#4a4552', '#625c69', '#7b7480', '#958d96', '#aea6ab'];
+if (typeof window !== 'undefined') window.FIREBALL_FX = FIREBALL_FX;
+
 class ActionGame {
   constructor() {
     this.canvas = document.getElementById('gameCanvas');
@@ -2984,6 +2996,9 @@ class ActionGame {
     this.projectiles = [];
     this.afterimages = [];
     this.floatingTexts = [];
+    this.fireTrail = [];    // 炎ダッシュの火尾(12節)
+    this.fireImpacts = [];  // 命中閃光・弧環
+    this.scorches = [];     // 地面の焦痕・裂紋
     this.shake = 0;
     // 演出用: ヒットストップ・画面フラッシュ・背景モート
     this.hitStop = 0;
@@ -3167,6 +3182,9 @@ class ActionGame {
     this.projectiles = [];
     this.afterimages = [];
     this.floatingTexts = [];
+    this.fireTrail = [];
+    this.fireImpacts = [];
+    this.scorches = [];
 
     const mCols = new Set();
     const barrierCols = new Set();
@@ -4211,6 +4229,26 @@ class ActionGame {
       p.vy = 0;
       const dashColor = p.dashPhase === 'shadow' ? '#c084fc' : p.dashPhase === 'thunder' ? '#facc15' : '#ff4d5a';
       this.afterimages.push({ x: p.x, y: p.y, color: dashColor, life: 8 });
+      // 熾焰火球: 純フレアの炎ダッシュは火尾12節+火星+煙を残す
+      if (!p.dashPhase) {
+        this.fireTrail.push({ x: p.x + p.w / 2, y: p.y + p.h / 2, dir: p.dir, life: 16, maxLife: 16 });
+        if (this.fireTrail.length > 28) this.fireTrail.shift();
+        const sparkN = Math.round(2 * FIREBALL_FX.density);
+        for (let i = 0; i < sparkN; i++) {
+          this.particles.push({
+            x: p.x + p.w / 2 - p.dir * 10, y: p.y + p.h / 2 + (Math.random() - 0.5) * 16,
+            vx: -p.dir * (0.5 + Math.random() * 1.6), vy: 0.4 + Math.random() * 1.2,
+            size: 3, color: FIRE_RAMP[2 + Math.floor(Math.random() * 3)], life: 16 + Math.random() * 14, grav: 0.16
+          });
+        }
+        if (Math.floor(this.fxTime) % 6 === 0) {
+          this.particles.push({
+            x: p.x + p.w / 2 - p.dir * 16, y: p.y + p.h / 2 - 8,
+            vx: -p.dir * 0.4, vy: -0.55, size: 6,
+            color: SMOKE_RAMP[1 + Math.floor(Math.random() * 3)], life: 34, grav: -0.012
+          });
+        }
+      }
       if (p.dashPhase === 'thunder') this.thunderDashZap();
       if (p.dashTimer === 0) {
         // 影入りダッシュが壁の中で終わったら外へ押し出す
@@ -4290,6 +4328,7 @@ class ActionGame {
               rr++;
             }
             this.shake = 7;
+            this.spawnFireballImpact(c * this.TILE + 16, p.y + p.h / 2, p.dir);
             this.score += 100;
             this.updateHUD(true);
             sfx.play('break');
@@ -4540,6 +4579,7 @@ class ActionGame {
         if (p.dashTimer > 0 && p.dashPhase === 'shadow') {
           // 影入りダッシュ中は敵を透過する(ダメージも被弾もなし)
         } else if (p.dashTimer > 0) {
+          if (!p.dashPhase) this.spawnFireballImpact(en.x + en.w / 2, en.y + en.h / 2, p.dir);
           this.hitEnemy(en, p.dashPower || 1, '#ff4d5a', 1);
         } else if (p.diveTimer > 0) {
           // スカイダイブ中は触れた敵に1ダメージを与え、跳ね返る(被弾しない)
@@ -4656,12 +4696,287 @@ class ActionGame {
     if (this.shake > 0) this.shake *= 0.85;
     this.particles = this.particles.filter(pt => { pt.x += pt.vx; pt.y += pt.vy; pt.vy += (pt.grav ?? 0.12); return --pt.life > 0; });
     this.afterimages = this.afterimages.filter(a => --a.life > 0);
+    this.fireTrail = this.fireTrail.filter(t => --t.life > 0);
+    this.fireImpacts = this.fireImpacts.filter(im => ++im.age < 42);
+    this.scorches = this.scorches.filter(sc => ++sc.age < 110);
     this.floatingTexts = this.floatingTexts.filter(ft => { ft.y -= 0.6; return --ft.life > 0; });
     const W = this.canvas ? this.canvas.width : 640, H = this.canvas ? this.canvas.height : 416;
     this.motes.forEach(mo => {
       mo.x += mo.drift; mo.y -= mo.spd;
       if (mo.y < -4) { mo.y = H + 4; mo.x = Math.random() * W; }
       if (mo.x < -4) mo.x = W + 4; else if (mo.x > W + 4) mo.x = -4;
+    });
+  }
+
+  // プレイヤー: 顔を隠した白銀のちび騎士。兜の面頬で顔を覆い、目の光だけが
+  // 憑依した精霊の色に光る。精霊ごとのパーツ(炎の角・水の翼・葉・電気の輪・
+  // 影のマント)と、2柱目の精霊の浮遊する玉で憑依状態が分かる。
+  drawPlayerKnight(ctx, p) {
+    const form = p.form || 0;
+    const spirit = form >= 1 ? COLORS[form - 1] : null;
+    const accent = spirit ? spirit.color : '#7dd3fc';
+    const cx = p.x + p.w / 2;
+    const feetY = p.y + p.h;
+    const moving = Math.abs(p.vx) > 0.4 && p.onGround;
+    const bob = moving ? Math.abs(Math.sin(this.fxTime * 0.35)) * 1.6 : Math.sin(this.fxTime * 0.06) * 0.6;
+    const tilt = p.dashTimer > 0 ? p.dir * 0.16 : p.diveTimer > 0 ? p.dir * 0.1 : 0;
+    ctx.save();
+    if (p.shadowTimer > 0) ctx.globalAlpha = 0.45; // 影潜り中は半透明
+    ctx.translate(cx, feetY);
+    ctx.rotate(tilt);
+    ctx.scale(p.dir, 1); // 以降は右向き基準で描く
+
+    if (p.zapTimer > 0) {
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, -14, 86 * (1 - p.zapTimer / 22) + 14, 0, Math.PI * 2);
+      ctx.stroke(); ctx.lineWidth = 1;
+    }
+
+    const wave = Math.sin(this.fxTime * 0.22) * 2 - Math.abs(p.vx) * 1.1;
+    // マント(後ろへなびく。シェイド憑依時は影のマントで大きく半透明)
+    const shadowMantle = form === 5;
+    ctx.globalAlpha *= shadowMantle ? 0.75 : 1;
+    ctx.fillStyle = shadowMantle ? '#4c1d95' : spirit ? accent : '#475569';
+    ctx.beginPath();
+    ctx.moveTo(-4, -20 - bob);
+    ctx.quadraticCurveTo(-16 + wave, -14 - bob, -13 + wave, -2);
+    ctx.quadraticCurveTo(-8, -5, -4, -4);
+    ctx.closePath(); ctx.fill();
+    if (shadowMantle) ctx.globalAlpha = p.shadowTimer > 0 ? 0.45 : 1;
+
+    // 水の翼(ソラ憑依・上昇中)
+    if (form === 2 || p.airSkyGrace) {
+      const flap = Math.sin(this.fxTime * 0.4) * 3;
+      ctx.fillStyle = 'rgba(56,189,248,0.85)';
+      ctx.beginPath();
+      ctx.moveTo(-3, -18 - bob);
+      ctx.quadraticCurveTo(-18, -30 - bob - flap, -21, -20 - bob - flap);
+      ctx.quadraticCurveTo(-14, -18 - bob, -16, -10 - bob);
+      ctx.quadraticCurveTo(-8, -13 - bob, -3, -11 - bob);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(186,230,253,0.9)';
+      ctx.beginPath(); ctx.arc(-17, -22 - bob - flap, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 脚(小さい鎧の足。移動中は交互に)
+    const step = moving ? Math.sin(this.fxTime * 0.35) * 3 : 0;
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-7 + step, -6, 6, 6);
+    ctx.fillRect(2 - step, -6, 6, 6);
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-7 + step, -2, 7, 2);
+    ctx.fillRect(2 - step, -2, 7, 2);
+
+    // 胴の鎧(白銀+胸の紋章が精霊色に光る)
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath(); ctx.roundRect(-9, -19 - bob, 18, 14, 5); ctx.fill();
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(-9, -9 - bob, 18, 3);
+    ctx.fillStyle = accent;
+    ctx.shadowColor = accent; ctx.shadowBlur = spirit ? 7 : 0;
+    ctx.beginPath();
+    ctx.moveTo(0, -17 - bob); ctx.lineTo(4, -13 - bob); ctx.lineTo(0, -9 - bob); ctx.lineTo(-4, -13 - bob);
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0;
+    // 腕(前側)
+    ctx.fillStyle = '#aebacd';
+    ctx.beginPath(); ctx.roundRect(6, -17 - bob, 6, 10, 3); ctx.fill();
+
+    // 兜(大きなドーム+中央の稜線)
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath(); ctx.arc(0, -24 - bob, 13, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-13, -24 - bob, 26, 9);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-13, -17 - bob, 26, 3);
+    ctx.fillStyle = '#f1f5f9';
+    ctx.fillRect(-2, -37 - bob, 4, 13);
+    // 面頬のスリットと、精霊色に光る目
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.roundRect(-10, -27 - bob, 20, 6, 3); ctx.fill();
+    ctx.fillStyle = accent;
+    ctx.shadowColor = accent; ctx.shadowBlur = 8;
+    ctx.fillRect(2, -25.5 - bob, 6, 3);
+    ctx.fillRect(-8, -25.5 - bob, 5, 3);
+    ctx.shadowBlur = 0;
+    // 口元の格子
+    ctx.fillStyle = '#64748b';
+    for (let i = 0; i < 4; i++) ctx.fillRect(-6 + i * 4, -19.5 - bob, 2, 3.5);
+
+    // 精霊ごとのパーツ
+    if (form === 1) { // 炎の角(逐格で揺れる)
+      const fl = Math.floor(this.fxTime / 5) % 2;
+      [-9, 9].forEach((hx, i) => {
+        ctx.fillStyle = FIRE_RAMP[2];
+        ctx.beginPath();
+        ctx.moveTo(hx - 4, -33 - bob);
+        ctx.quadraticCurveTo(hx - 5, -44 - bob - fl * 2, hx + (i ? 3 : -3), -48 - bob - fl * 3);
+        ctx.quadraticCurveTo(hx + 5, -42 - bob, hx + 4, -33 - bob);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = FIRE_RAMP[4];
+        ctx.beginPath();
+        ctx.moveTo(hx - 2, -34 - bob);
+        ctx.quadraticCurveTo(hx, -41 - bob - fl * 2, hx + 2, -34 - bob);
+        ctx.closePath(); ctx.fill();
+      });
+    } else if (form === 3) { // 頭の葉
+      ctx.fillStyle = '#4ade80';
+      [[-8, -36, -0.7], [0, -39, 0], [8, -36, 0.7]].forEach(([lx, ly, rot]) => {
+        ctx.save(); ctx.translate(lx, ly - bob); ctx.rotate(rot);
+        ctx.beginPath(); ctx.ellipse(0, -4, 3.4, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+      ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, -36 - bob); ctx.quadraticCurveTo(2, -42 - bob, 5, -44 - bob); ctx.stroke();
+      ctx.lineWidth = 1;
+    } else if (form === 4) { // 電気の輪(回転する楕円+稲妻)
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2;
+      ctx.shadowColor = '#facc15'; ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.ellipse(0, -15 - bob, 19, 6.5, Math.sin(this.fxTime * 0.08) * 0.18, 0, Math.PI * 2); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.lineWidth = 1;
+      const a = this.fxTime * 0.14;
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(Math.cos(a) * 19 - 1.5, -15 - bob + Math.sin(a) * 6.5 - 1.5, 3, 3);
+      ctx.fillRect(Math.cos(a + Math.PI) * 19 - 1.5, -15 - bob + Math.sin(a + Math.PI) * 6.5 - 1.5, 3, 3);
+    }
+
+    ctx.restore();
+
+    // 2柱目の精霊: 頭の横に浮かぶ光の玉
+    if (p.spirits && p.spirits.length >= 2) {
+      const c2 = COLORS[p.spirits[1].formId - 1];
+      const ox = cx - p.dir * 20;
+      const oy = p.y - 14 + Math.sin(this.fxTime * 0.12) * 3;
+      ctx.save();
+      if (p.shadowTimer > 0) ctx.globalAlpha = 0.45;
+      ctx.fillStyle = c2.color;
+      ctx.shadowColor = c2.color; ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(ox - 2, oy - 2, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(c2.icon, ox - 6, oy - 9);
+      ctx.restore();
+    }
+    if (p.shadowTimer > 0) {
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = '#c084fc';
+      ctx.fillText('🌑', p.x + 4, p.y - 6);
+    }
+  }
+
+  // 熾焰火球の命中: 白熱閃光+星芒+弧環+火星+碎石+焦痕。頓幀と震屏と閃光もここで。
+  spawnFireballImpact(x, y, dir = 1) {
+    const fx = FIREBALL_FX;
+    this.fireImpacts.push({ x, y, dir, age: 0 });
+    const sparkN = Math.round(fx.sparks * fx.density);
+    for (let i = 0; i < sparkN; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (1.2 + Math.random() * 4.2) * fx.speed;
+      this.particles.push({
+        x, y, vx: Math.cos(ang) * spd + dir * 1.2, vy: Math.sin(ang) * spd - 1.4,
+        size: 3, color: FIRE_RAMP[1 + Math.floor(Math.random() * 5)],
+        life: 18 + Math.random() * 22, grav: 0.22
+      });
+    }
+    const debrisN = Math.round(fx.debris * fx.density);
+    for (let i = 0; i < debrisN; i++) {
+      this.particles.push({
+        x, y, vx: (Math.random() - 0.3) * 4 * dir, vy: -(1.5 + Math.random() * 3),
+        size: 3 + Math.floor(Math.random() * 2) * 3,
+        color: STONE_RAMP[Math.floor(Math.random() * STONE_RAMP.length)],
+        life: 26 + Math.random() * 18, grav: 0.3
+      });
+    }
+    // 地面の焦痕: 足元の床タイル上面に置き、漸暗する裂紋として残す
+    const groundY = Math.min(this.rows * this.TILE - 4, (Math.floor(y / this.TILE) + 2) * this.TILE);
+    this.scorches.push({ x, y: groundY, age: 0, seed: Math.floor(x * 7 + y * 13) });
+    if (this.scorches.length > 6) this.scorches.shift();
+    this.hitStop = Math.max(this.hitStop, Math.round(fx.hitstop * 60));
+    this.shake = Math.max(this.shake, fx.shake);
+    if (fx.flash > 0) this.screenFlash('#ffb45e', Math.max(2, Math.round(4 * fx.flash)));
+  }
+
+  // 熾焰火球の描画: 3px格子に吸着した色塊、12fps逐格(5フレーム毎に形が変わる)。
+  drawFireballFx(ctx) {
+    const fx = FIREBALL_FX;
+    const px = Math.max(2, Math.round(3 * fx.res));
+    const snap = v => Math.round(v / px) * px;
+    const step = Math.floor(this.fxTime / 5); // 12fps
+    const hash = n => { const v = Math.sin(n * 127.1 + step * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const block = (x, y, w, h, color, alpha = 1) => {
+      ctx.globalAlpha = alpha; ctx.fillStyle = color;
+      ctx.fillRect(snap(x), snap(y), Math.max(px, snap(w)), Math.max(px, snap(h)));
+      ctx.globalAlpha = 1;
+    };
+    // 焦痕・裂紋(漸暗)
+    this.scorches.forEach(sc => {
+      const fade = Math.max(0, 1 - sc.age / 110);
+      const hot = sc.age < 36;
+      for (let i = 0; i < 7; i++) {
+        const dx = (hash(sc.seed + i) - 0.5) * 56;
+        const len = 6 + hash(sc.seed + i + 40) * 16;
+        block(sc.x + dx, sc.y, len, px, hot ? FIRE_RAMP[i % 3] : SMOKE_RAMP[0], 0.25 + 0.65 * fade);
+      }
+    });
+    // 火尾12節: 頭に近いほど大きく明るく、尾端は深紅。噪聲で擺動。
+    const trail = this.fireTrail;
+    if (trail.length > 0) {
+      const segs = 12;
+      for (let i = segs - 1; i >= 0; i--) {
+        const idx = trail.length - 1 - Math.floor(i * fx.tailLength * 1.6);
+        if (idx < 0) continue;
+        const t = trail[idx];
+        const k = 1 - i / segs;
+        const r = (5 + 13 * k) * fx.size * (0.55 + 0.45 * (t.life / t.maxLife));
+        const wob = (hash(i * 17 + idx) - 0.5) * 7 * (1 - k);
+        const band = Math.min(5, Math.floor(k * 6 * fx.gain));
+        block(t.x - r, t.y - r * 0.72 + wob, r * 2, r * 1.44, FIRE_RAMP[band], 0.92);
+        if (k > 0.45) block(t.x - r * 0.45, t.y - r * 0.34 + wob, r * 0.9, r * 0.68, FIRE_RAMP[Math.min(5, band + 2)]);
+      }
+      // 火舌3條: 後方へ彎曲、長度は逐格閃爍
+      const head = trail[trail.length - 1];
+      for (let i = 0; i < 3; i++) {
+        const len = (20 + hash(i * 31) * 26) * fx.tailLength * fx.size;
+        const yy = head.y + (i - 1) * 8 + (hash(i * 7) - 0.5) * 5;
+        block(head.x - head.dir * (10 + len / 2) - len / 2, yy - px / 2, len, px, FIRE_RAMP[2 + i]);
+      }
+      // 核心: 白熱火球+深色描邊、2幀毎に輕微抖動
+      const jit = (step % 2 === 0) ? 0 : px;
+      const cr = 15 * fx.size;
+      block(head.x - cr - px, head.y - cr * 0.78 - px + jit, (cr + px) * 2, (cr * 0.78 + px) * 2, '#242030', 0.85);
+      block(head.x - cr, head.y - cr * 0.78 + jit, cr * 2, cr * 1.56, FIRE_RAMP[3]);
+      block(head.x - cr * 0.55, head.y - cr * 0.45 + jit, cr * 1.1, cr * 0.9, FIRE_RAMP[4]);
+      block(head.x - cr * 0.26, head.y - cr * 0.24 + jit, cr * 0.52, cr * 0.48, FIRE_RAMP[5]);
+    }
+    // 命中閃光・星芒・弧環
+    this.fireImpacts.forEach(im => {
+      const age = im.age;
+      if (age < 9) { // 白熱閃光+8道星芒、0.15秒で收縮
+        const k = 1 - age / 9;
+        const r = 30 * k * fx.size * fx.gain;
+        block(im.x - r, im.y - r * 0.7, r * 2, r * 1.4, FIRE_RAMP[5], 0.9);
+        for (let i = 0; i < 8; i++) {
+          const a = i * Math.PI / 4 + 0.2;
+          const len = (18 + (i % 2) * 14) * k * fx.size;
+          block(im.x + Math.cos(a) * len - px / 2, im.y + Math.sin(a) * len * 0.7 - px / 2,
+            px, px, FIRE_RAMP[4]);
+          block(im.x + Math.cos(a) * len * 0.55 - px / 2, im.y + Math.sin(a) * len * 0.4 - px / 2,
+            px, px, FIRE_RAMP[3]);
+        }
+      }
+      if (age < 42) { // 弧環: ease-out-expoで擴張し變細、垂直於飛行方向
+        const u = Math.min(1, age / 30);
+        const ease = 1 - Math.pow(2, -8 * u);
+        const r = (10 + 44 * ease) * fx.ringSize * fx.size;
+        const alpha = Math.max(0, 0.95 - u * 0.95);
+        const band = Math.max(0, 4 - Math.floor(u * 5));
+        for (let i = 0; i < 20; i++) {
+          const a = i / 20 * Math.PI * 2;
+          block(im.x + Math.cos(a) * r * 0.42 - px / 2, im.y + Math.sin(a) * r - px / 2,
+            px, px, FIRE_RAMP[band], alpha);
+        }
+      }
     });
   }
 
@@ -5126,6 +5441,8 @@ class ActionGame {
       ctx.fillRect(a.x, a.y, this.player.w, this.player.h); ctx.globalAlpha = 1;
     });
 
+    this.drawFireballFx(ctx);
+
     this.enemies.forEach(en => {
       if (en.hitCd % 4 >= 2) return;
       if (en.type === 'slime') {
@@ -5216,56 +5533,7 @@ class ActionGame {
 
     const p = this.player;
     if (p.invuln % 6 < 4) {
-      // 影潜り中は半透明になる
-      if (p.shadowTimer > 0) ctx.globalAlpha = 0.45;
-      const bodyColor = p.form === 0 ? '#cbd5e1' : COLORS[p.form - 1].color;
-      if (p.zapTimer > 0) {
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, 86 * (1 - p.zapTimer / 22) + 14, 0, Math.PI * 2);
-        ctx.stroke(); ctx.lineWidth = 1;
-      }
-
-      ctx.fillStyle = bodyColor;
-      ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 6); ctx.fill();
-      // 2柱目が憑依中はその色の輪とアイコンで示す
-      if (p.spirits && p.spirits.length >= 2) {
-        const c2 = COLORS[p.spirits[1].formId - 1];
-        ctx.strokeStyle = c2.color; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2, 19, 0, Math.PI * 2); ctx.stroke();
-        ctx.lineWidth = 1;
-        ctx.font = 'bold 11px sans-serif';
-        ctx.fillText(COLORS[p.spirits[0].formId - 1].icon + c2.icon, p.x - 2, p.y - 8);
-      }
-
-      if (p.form === 1) {
-        ctx.fillStyle = '#fff'; ctx.beginPath();
-        ctx.moveTo(p.x + 3, p.y); ctx.lineTo(p.x + 6, p.y - 6); ctx.lineTo(p.x + 10, p.y);
-        ctx.moveTo(p.x + p.w - 3, p.y); ctx.lineTo(p.x + p.w - 6, p.y - 6); ctx.lineTo(p.x + p.w - 10, p.y);
-        ctx.fill();
-      } else if (p.form === 2 || p.airSkyGrace) {
-        ctx.fillStyle = '#e0f2fe'; ctx.beginPath();
-        const wx = p.dir > 0 ? p.x - 8 : p.x + p.w;
-        ctx.moveTo(p.dir > 0 ? p.x : p.x + p.w, p.y + 8); ctx.lineTo(wx, p.y + 2); ctx.lineTo(wx, p.y + 18); ctx.fill();
-      } else if (p.form === 3) {
-        ctx.fillStyle = '#064e3b'; ctx.fillRect(p.dir > 0 ? p.x + p.w - 2 : p.x - 7, p.y + 12, 9, 6);
-      } else if (p.form === 4) {
-        ctx.strokeStyle = '#fef08a'; ctx.beginPath();
-        ctx.arc(p.x + p.w / 2, p.y + p.h / 2, 18, 0, Math.PI * 2); ctx.stroke();
-      } else if (p.form === 5) {
-        ctx.fillStyle = '#7e22ce'; ctx.fillRect(p.dir > 0 ? p.x - 9 : p.x + p.w, p.y + 8, 9, 5);
-      }
-
-      ctx.fillStyle = '#0f172a';
-      const eyeX = p.dir > 0 ? p.x + 11 : p.x + 3;
-      ctx.fillRect(eyeX, p.y + 6, 8, 5);
-      ctx.fillStyle = '#fff';
-      ctx.fillRect(p.dir > 0 ? eyeX + 4 : eyeX + 1, p.y + 7, 3, 3);
-      if (p.shadowTimer > 0) {
-        ctx.font = 'bold 12px sans-serif';
-        ctx.fillStyle = '#c084fc';
-        ctx.fillText('🌑', p.x + 4, p.y - 6);
-      }
-      ctx.globalAlpha = 1;
+      this.drawPlayerKnight(ctx, p);
     }
 
     this.particles.forEach(pt => {
