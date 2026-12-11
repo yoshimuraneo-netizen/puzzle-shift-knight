@@ -1292,16 +1292,13 @@ class GrimoireManager {
         nodes.push({ id: nodes.length, nx, ny, color: randomColor() });
       }
     }
-    const shuffled = nodes.map((_, i) => i).sort(() => Math.random() - 0.5);
-    for (let i = 0; i < Math.min(4, shuffled.length); i++) {
-      nodes[shuffled[i]].color = monoColor;
-    }
-    // 解放済みの色は最低1個ずつ出す(同色4個の保証は崩さない)。
-    const missing = pool.filter(color => !nodes.some(node => node.color === color));
-    missing.forEach((color, i) => {
-      const idx = shuffled[4 + i];
-      if (idx !== undefined) nodes[idx].color = color;
-    });
+    // 色の内訳を先に決める: 同色4個 + 解放済みの他色を最低1個ずつ + 残りはランダム。
+    // (後から欠けた色を上書きすると、唯一の色を消してしまうことがあった)
+    const colorList = [monoColor, monoColor, monoColor, monoColor];
+    pool.filter(color => color !== monoColor).forEach(color => colorList.push(color));
+    while (colorList.length < nodes.length) colorList.push(randomColor());
+    colorList.sort(() => Math.random() - 0.5);
+    nodes.forEach((node, i) => { node.color = colorList[i]; });
     return nodes.map(node => {
       const style = ELEMENTAL_NODE_STYLES[node.color];
       return {
@@ -1621,19 +1618,19 @@ class GrimoireManager {
   // ---- 魔導書(図形描きで憑依) ----
   isGrimoireActive() { return this.active && this.grimoireOpen; }
 
-  // 魔導書を自動出現させて描画を促す(バリア変化・解放直後)。契約切れでは開かない。
+  // 魔導書を自動出現させて描画を促す(解放直後だけ)。契約切れ・ボスのバリア変化では開かない。
   // 解放直後は自動憑依済みなので、短い演出として出して自動で閉じる。
   promptGrimoire(reason) {
     if (reason === 'release') {
       return this.openGrimoire(reason, { glowFrames: 90, autoCloseFrames: 45 });
     }
-    return this.openGrimoire(reason);
+    return false;
   }
-  // ボスのバリア色ガイド: 必要な精霊の結び方をヒント表示する
+  // ボスのバリア色ガイド: 魔導書は強制的に開かず、必要な精霊だけ覚えておく。
+  // 開いている間はその場でヒント表示し、閉じている間は次に自分で開いたときに表示する。
   setGuide(formId) {
     this.guideForm = formId;
-    this.promptGrimoire('barrier');
-    this.showHint(formId, true);
+    if (this.grimoireOpen) this.showHint(formId, true);
     this.refreshGrimoireUI();
   }
   tickGlow(dtFrames) {
@@ -4610,7 +4607,7 @@ class ActionGame {
           this.addFloatingText(boss.x - 20, boss.y - 18, `🛡 バリア変化！今は${cInfo.icon}${cInfo.name}！`, cInfo.color);
           this.spawnBurst(boss.x + boss.w / 2, boss.y + boss.h / 2, cInfo.color, 12);
           sfx.play('zap');
-          // 魔導書が自動出現し、必要な図形の点がガイド表示される(速さの勝負)
+          // 魔導書は開かず、必要な図形のガイドだけ更新する(開くタイミングはプレイヤー次第)
           if (window.puzzles) puzzles.setGuide(boss.barrier);
         }
         // ボスの氷結溜め攻撃(2秒の予告のあとパズルを2マス凍らせる)
@@ -4820,42 +4817,147 @@ class ActionGame {
     document.getElementById('overlayBanner').classList.remove('hidden');
   }
 
+  // 精霊の祠の背景: 前景より暗いシルエットの柱・アーチを2層パララックスで置き、
+  // 空と漂う粒をステージの精霊色に染める。魔法陣の月は薄く小さく残し、
+  // 前景と魔法陣の玉の読みやすさ優先で
+  // 背景は一段暗く・低彩度に抑える。
+  drawStageBackground(ctx, W, H) {
+    const palettes = [
+      { sky: ['#160b12', '#2a1016'], glow: 'rgba(255,77,90,', accent: '#ff7a5c', accent2: '#ffb347', far: '#241019', near: '#170a10', motes: ['#ff7a5c', '#ffb347', '#ff4d5a'] },
+      { sky: ['#08131f', '#0d2438'], glow: 'rgba(56,189,248,', accent: '#38bdf8', accent2: '#ff7a5c', far: '#0e1d2e', near: '#081320', motes: ['#7dd3fc', '#38bdf8', '#bae6fd'] },
+      { sky: ['#0a1710', '#12301e'], glow: 'rgba(74,222,128,', accent: '#4ade80', accent2: '#fde68a', far: '#122619', near: '#0a1a10', motes: ['#86efac', '#4ade80', '#fde68a'] },
+      { sky: ['#140b24', '#241238'], glow: 'rgba(192,132,252,', accent: '#c084fc', accent2: '#facc15', far: '#1d1233', near: '#120a22', motes: ['#c084fc', '#facc15', '#e9d5ff'] }
+    ];
+    const pal = palettes[Math.min(this.stageIndex, palettes.length - 1)];
+
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, pal.sky[0]);
+    bgGrad.addColorStop(1, pal.sky[1]);
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 星(控えめ)
+    for (let i = 0; i < 36; i++) {
+      const sx = ((i * 97) - this.cameraX * 0.1) % W;
+      const sy = (i * 53) % (H - 120);
+      ctx.globalAlpha = 0.05 + 0.07 * (0.5 + 0.5 * Math.sin(this.fxTime * 0.06 + i * 1.7));
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(sx < 0 ? sx + W : sx, sy, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+
+    // 魔法陣の月(視線の中心。薄く小さく)
+    {
+      const cx = W * 0.72, cy = H * 0.34;
+      const R = 76;
+      const baseAlpha = 0.3;
+      const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.9);
+      halo.addColorStop(0, pal.glow + '0.12)');
+      halo.addColorStop(1, pal.glow + '0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(cx - R * 1.9, cy - R * 1.9, R * 3.8, R * 3.8);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.strokeStyle = pal.accent;
+      ctx.globalAlpha = baseAlpha;
+      ctx.lineWidth = 1.5;
+      [R, R * 0.86, R * 0.58].forEach(r => {
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      });
+      // 目盛り(ゆっくり回転)
+      ctx.save();
+      ctx.rotate(this.fxTime * 0.0016);
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        const r1 = R * 0.86, r2 = i % 6 === 0 ? R : R * 0.93;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * r1, Math.sin(a) * r1);
+        ctx.lineTo(Math.cos(a) * r2, Math.sin(a) * r2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      // 五芒星(逆回転)
+      ctx.save();
+      ctx.rotate(-this.fxTime * 0.0011);
+      ctx.strokeStyle = pal.accent2;
+      ctx.globalAlpha = baseAlpha * 0.85;
+      ctx.beginPath();
+      for (let i = 0; i <= 5; i++) {
+        const a = -Math.PI / 2 + ((i * 2) % 5) * (Math.PI * 2 / 5);
+        const x = Math.cos(a) * R * 0.58, y = Math.sin(a) * R * 0.58;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
+    // 柱とアーチのシルエット(遠景・近景の2層パララックス)
+    const drawShrineLayer = (factor, spacing, colW, color, alpha, seed) => {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      const off = -((this.cameraX * factor) % spacing);
+      for (let x = off - spacing; x < W + spacing; x += spacing) {
+        const idx = Math.round((x - off) / spacing) + seed;
+        const hgt = H * (0.52 + 0.16 * (0.5 + 0.5 * Math.sin(idx * 2.39)));
+        const top = H - hgt;
+        // 柱
+        ctx.fillRect(x, top, colW, hgt);
+        // 柱頭と土台
+        ctx.fillRect(x - 5, top, colW + 10, 10);
+        ctx.fillRect(x - 5, H - 26, colW + 10, 26);
+        // 次の柱へ渡すアーチ梁
+        ctx.fillRect(x, top - 14, spacing, 12);
+        // アーチの曲線(梁の下の半円を空色で抜く代わりに細い縁を描く)
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 7;
+        ctx.beginPath();
+        ctx.arc(x + spacing / 2, top + spacing * 0.18, spacing * 0.34, Math.PI, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+    drawShrineLayer(0.16, 176, 30, pal.far, 0.85, 3);
+    drawShrineLayer(0.34, 272, 40, pal.near, 0.95, 11);
+
+    // 地面付近の霧(ゆっくり流れる)
+    for (let i = 0; i < 4; i++) {
+      const fx = ((i * 211 + this.fxTime * (0.12 + i * 0.05) - this.cameraX * 0.22) % (W + 260)) - 130;
+      const fy = H - 44 - i * 26 + Math.sin(this.fxTime * 0.02 + i * 1.9) * 5;
+      ctx.globalAlpha = 0.05;
+      ctx.fillStyle = pal.accent;
+      ctx.beginPath(); ctx.ellipse(fx, fy, 150, 20, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 漂う粒(火の粉・泡・蛍・雷の粒。色はステージ色)
+    if (this.motes.length === 0) {
+      for (let i = 0; i < 26; i++) {
+        this.motes.push({
+          x: Math.random() * W, y: Math.random() * H,
+          r: 1.2 + Math.random() * 2.4,
+          spd: 0.1 + Math.random() * 0.3, drift: (Math.random() - 0.5) * 0.35,
+          color: pal.motes[i % pal.motes.length]
+        });
+      }
+    }
+    this.motes.forEach((mo, i) => {
+      ctx.globalAlpha = 0.22 + 0.28 * (0.5 + 0.5 * Math.sin(this.fxTime * 0.07 + i * 1.31));
+      ctx.fillStyle = pal.motes[i % pal.motes.length];
+      ctx.beginPath(); ctx.arc(mo.x, mo.y, mo.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
   draw() {
     const ctx = this.ctx;
     const W = this.canvas.width, H = this.canvas.height;
     const T = this.TILE;
 
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, '#0a0f1d');
-    bgGrad.addColorStop(1, '#141c2f');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, W, H);
-
-    // 背景の星はきらめき、光のモートがゆっくり漂う
-    for (let i = 0; i < 36; i++) {
-      const sx = ((i * 97) - this.cameraX * 0.25) % W;
-      const sy = (i * 53) % (H - 80);
-      ctx.globalAlpha = 0.08 + 0.09 * (0.5 + 0.5 * Math.sin(this.fxTime * 0.06 + i * 1.7));
-      ctx.fillStyle = '#94a3b8';
-      ctx.fillRect(sx < 0 ? sx + W : sx, sy, 2, 2);
-    }
-    ctx.globalAlpha = 1;
-    if (this.motes.length === 0) {
-      for (let i = 0; i < 10; i++) {
-        this.motes.push({
-          x: Math.random() * W, y: Math.random() * H,
-          r: 1.5 + Math.random() * 2.5,
-          spd: 0.08 + Math.random() * 0.2, drift: (Math.random() - 0.5) * 0.3,
-          color: ['#38bdf8', '#fde047', '#c084fc', '#4ade80'][i % 4]
-        });
-      }
-    }
-    this.motes.forEach(mo => {
-      ctx.globalAlpha = 0.25 + 0.2 * (0.5 + 0.5 * Math.sin(this.fxTime * 0.05 + mo.x * 0.05));
-      ctx.fillStyle = mo.color;
-      ctx.beginPath(); ctx.arc(mo.x, mo.y, mo.r, 0, Math.PI * 2); ctx.fill();
-    });
-    ctx.globalAlpha = 1;
+    this.drawStageBackground(ctx, W, H);
 
     ctx.save();
     const sx = (Math.random() - 0.5) * this.shake;
