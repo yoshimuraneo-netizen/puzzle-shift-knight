@@ -1621,7 +1621,7 @@ class GrimoireManager {
   // ---- 魔導書(図形描きで憑依) ----
   isGrimoireActive() { return this.active && this.grimoireOpen; }
 
-  // 魔導書を自動出現させて描画を促す(契約切れ・バリア変化・解放直後)。
+  // 魔導書を自動出現させて描画を促す(バリア変化・解放直後)。契約切れでは開かない。
   // 解放直後は自動憑依済みなので、短い演出として出して自動で閉じる。
   promptGrimoire(reason) {
     if (reason === 'release') {
@@ -3406,8 +3406,7 @@ class ActionGame {
     const cInfo = COLORS[formId - 1];
     if (reason === 'expire') {
       this.addFloatingText(p.x - 20, p.y - 14, `⌛ ${cInfo.spirit}との契約が切れた！`, '#94a3b8');
-      // 契約が切れたら魔導書が自動出現して描画を促す
-      if (window.puzzles) puzzles.promptGrimoire('contract');
+      // 契約が切れても魔法陣は自動で開かない(E/Tabで自分で開く)。
     }
     this.renderFormBar();
     this.updateHUD(true);
