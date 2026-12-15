@@ -25,6 +25,9 @@
   }
   * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
   button, input, select { font-family: inherit; }
+  /* このゲーム専用アイコン(SVG描き直し) */
+  .gicon { width: 1.18em; height: 1.18em; vertical-align: -0.24em; flex: none; }
+  .f-icon .gicon { width: 1.5em; height: 1.5em; }
   .brand, .title-scene h1 { font-family: 'Cinzel', 'Shippori Mincho', serif; letter-spacing: 0.06em; }
   /* ゲーム用フォント: HUD・ボタン・スロット・魔導書・結果表示など遊ぶ画面の文字 */
   .hud-bar, .tutorial-bar, .form-bar, .btn-sm, .btn-primary, .btn-secondary,
@@ -633,7 +636,7 @@
     box-shadow: inset 0 0 0 3px #7dd3fc, 0 0 10px rgba(125, 211, 252, 0.8);
   }
   .gem-cell.frozen::after {
-    content: '❄️';
+    content: '❄';
     position: absolute;
     top: -7px;
     right: -5px;
@@ -846,7 +849,7 @@
 <div class="scene play-scene hidden" id="playScene">
 <header class="menu-closed" id="playHeader">
   <div class="brand">
-    <span>⚡ PUZZLE SHIFT KNIGHT</span>
+    <span><svg class="gicon" data-icon="bolt" viewBox="0 0 24 24" fill="#facc15" color="#facc15" aria-hidden="true"><path d="M13.2 1.8 4.8 13.4h5.1L7.8 22.2l8.4-11.6h-5.1z"/></svg> PUZZLE SHIFT KNIGHT</span>
     <span class="badge">ステージごとに精霊解放 × Eキーで魔導書を出現</span>
   </div>
   <div class="header-controls">
@@ -855,7 +858,7 @@
     <button class="btn-sm" id="btnStage3" disabled title="ステージ選択はできません" onclick="game.selectStage(2); this.blur()">STAGE 3</button>
     <button class="btn-sm" id="btnStage4" disabled title="ステージ選択はできません" onclick="game.selectStage(3); this.blur()">STAGE 4</button>
     <button class="btn-sm" onclick="game.retryStage(); this.blur()">↻ リトライ</button>
-    <button class="btn-sm active" id="btnSound" onclick="sfx.toggle(); this.blur()">🔊 SE ON</button>
+    <button class="btn-sm active" id="btnSound" onclick="sfx.toggle(); this.blur()"><svg class="gicon" data-icon="sound" viewBox="0 0 24 24" fill="currentColor" color="currentColor" aria-hidden="true"><path d="M4 9.5v5h3.4L13 19V5L7.4 9.5z"/><path d="M16 9.2a4 4 0 0 1 0 5.6M18.4 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg> SE ON</button>
   </div>
   <div class="menu-info">
     <div class="controls-hint">
@@ -868,7 +871,7 @@
       </div>
     </div>
     <div class="legend-box" id="legendBox">
-      <div>❓ <b>？？？</b>：まだ出会っていない色があるよ。ステージを進むと新しい精霊が解放されるよ</div>
+      <div><svg class="gicon" data-icon="question" viewBox="0 0 24 24" fill="#94a3b8" color="#94a3b8" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.4v1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.4"/></svg> <b>？？？</b>：まだ出会っていない色があるよ。ステージを進むと新しい精霊が解放されるよ</div>
     </div>
   </div>
 </header>
@@ -884,8 +887,8 @@
         <div class="stat-pill" id="hudExp">Lv 1　EXP 0/100</div>
       </div>
       <div class="hud-group">
-        <div class="form-badge" id="hudStyleBadge">⚔️ 剣士スタイル</div>
-        <div class="form-badge" id="hudFormBadge">⚪ ノーマル</div>
+        <div class="form-badge" id="hudStyleBadge"><svg class="gicon" data-icon="sword" viewBox="0 0 24 24" fill="#e2e8f0" color="#e2e8f0" aria-hidden="true"><path d="M15.8 3.2 20.8 3 21 8l-8.6 8.6-3.4-3.4z"/><path d="M8.2 12.4l3.4 3.4-1.8 1.8-3.4-3.4zM6.8 15.8l1.4 1.4-3.6 3.6-1.4-1.4z"/><circle cx="4" cy="20" r="1.6"/></svg> 剣士スタイル</div>
+        <div class="form-badge" id="hudFormBadge"><svg class="gicon" data-icon="normal" viewBox="0 0 24 24" fill="#94a3b8" color="#94a3b8" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.2"/></svg> ノーマル</div>
         <button class="menu-toggle" id="btnMenu" title="メニュー(ステージ表示・リトライ・SE・操作説明・図鑑)" aria-label="メニューを開く" aria-expanded="false" aria-controls="playHeader">☰</button>
       </div>
     </div>
@@ -904,7 +907,7 @@
         <div class="grimoire-panel" role="dialog" aria-label="魔導書">
           <div class="puzzle-info">
             <div>
-              <h3 id="puzzleTitle">📖 魔導書</h3>
+              <h3 id="puzzleTitle"><svg class="gicon" data-icon="book" viewBox="0 0 24 24" fill="#fde68a" color="#fde68a" aria-hidden="true"><path d="M12 6.2C10 4.6 7.4 4.1 4 4.1v14.2c3.4 0 6 .5 8 2.1 2-1.6 4.6-2.1 8-2.1V4.1c-3.4 0-6 .5-8 2.1z"/><path d="M12 6.2v14.2" fill="none" stroke="#1e293b" stroke-width="1.6"/><path d="M6.4 8.2c1.5-.1 2.7.1 3.8.7M6.4 11.4c1.5-.1 2.7.1 3.8.7M13.8 8.9c1.1-.6 2.3-.8 3.8-.7M13.8 12.1c1.1-.6 2.3-.8 3.8-.7" fill="none" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" opacity=".65"/></svg> 魔導書</h3>
               <p id="puzzleDesc">周りの精霊たちを結んで集める</p>
             </div>
             <button class="btn-sm" id="btnCloseGrimoire" title="魔導書を閉じる" aria-label="魔導書を閉じる">✕</button>
@@ -921,7 +924,7 @@
         <h2 id="overlayTitle"></h2>
         <p id="overlayDesc"></p>
         <button class="btn-primary" id="overlayBtn">▶ リトライ</button>
-        <button class="btn-secondary" id="overlayBtnTitle" style="display:none">🏠 タイトルに戻る</button>
+        <button class="btn-secondary" id="overlayBtnTitle" style="display:none"><svg class="gicon" data-icon="house" viewBox="0 0 24 24" fill="currentColor" color="currentColor" aria-hidden="true"><path d="M12 3.4 21 11h-2.6v9.4h-4.8v-6h-3.2v6H5.6V11H3z"/></svg> タイトルに戻る</button>
       </div>
     </div>
 
@@ -935,7 +938,7 @@
         <button class="touch-btn" data-key="jump">JUMP</button>
         <button class="touch-btn" data-key="action" style="border-color:#38bdf8;">ACT</button>
         <button class="touch-btn" data-key="action2" style="border-color:#c084fc;">ACT2</button>
-        <button class="touch-btn grimoire-toggle" id="btnGrimoireToggle" data-key="grimoire" aria-pressed="false" title="魔導書を開閉">📖 魔導書</button>
+        <button class="touch-btn grimoire-toggle" id="btnGrimoireToggle" data-key="grimoire" aria-pressed="false" title="魔導書を開閉"><svg class="gicon" data-icon="book" viewBox="0 0 24 24" fill="#fde68a" color="#fde68a" aria-hidden="true"><path d="M12 6.2C10 4.6 7.4 4.1 4 4.1v14.2c3.4 0 6 .5 8 2.1 2-1.6 4.6-2.1 8-2.1V4.1c-3.4 0-6 .5-8 2.1z"/><path d="M12 6.2v14.2" fill="none" stroke="#1e293b" stroke-width="1.6"/><path d="M6.4 8.2c1.5-.1 2.7.1 3.8.7M6.4 11.4c1.5-.1 2.7.1 3.8.7M13.8 8.9c1.1-.6 2.3-.8 3.8-.7M13.8 12.1c1.1-.6 2.3-.8 3.8-.7" fill="none" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" opacity=".65"/></svg> 魔導書</button>
       </div>
     </div>
   </section>
@@ -958,7 +961,7 @@ class SoundEngine {
   toggle() {
     this.enabled = !this.enabled;
     const btn = document.getElementById('btnSound');
-    btn.textContent = this.enabled ? '🔊 SE ON' : '🔇 SE OFF';
+    btn.innerHTML = gicon(this.enabled ? 'sound' : 'soundOff') + (this.enabled ? ' SE ON' : ' SE OFF');
     btn.classList.toggle('active', this.enabled);
   }
   // ページをめくる音: ホワイトノイズを帯域通過フィルタで掃く
@@ -1202,12 +1205,160 @@ const sfx = new SoundEngine();
 /* =========================================================
    2. COLOR FORMS & GRIMOIRE DATA
    ========================================================= */
+/* =========================================================
+   ゲーム専用アイコン: 絵文字を使わず、精霊とUIをSVG/Canvasで描く
+   ========================================================= */
+const GICON_PATHS = {
+  flame: '<path d="M12 2c1 4.2-3.2 5.6-3.2 9.2a3.2 3.2 0 0 0 6.4 0c0-1.6-.9-2.5-1.7-3.6C15.7 9.4 17.2 11.2 17.2 13.6A5.6 5.6 0 0 1 6 13.2C6 8.6 11 6.2 12 2z"/><path fill="#fff7e0" opacity=".9" d="M12 21.4a3.4 3.4 0 0 1-3.4-3.6c0-2.3 1.9-3.4 3.4-6 1.5 2.6 3.4 3.7 3.4 6A3.4 3.4 0 0 1 12 21.4z"/>',
+  drop: '<path d="M12 2.4c3.1 4.3 6.1 7.7 6.1 11.1a6.1 6.1 0 1 1-12.2 0C5.9 10.1 8.9 6.7 12 2.4z"/><ellipse cx="9.4" cy="14.6" rx="1.7" ry="2.6" fill="#ffffff" opacity=".75" transform="rotate(-18 9.4 14.6)"/>',
+  leaf: '<path d="M4.8 19.2C4.8 10.4 10.2 4.6 20 4c.6 9.8-5.2 15.2-14 15.2l-1.2-1.2z"/><path d="M5.4 18.6C8.4 13.4 12.6 9.2 18 6" fill="none" stroke="#064e3b" stroke-width="1.7" stroke-linecap="round"/>',
+  bolt: '<path d="M13.2 1.8 4.8 13.4h5.1L7.8 22.2l8.4-11.6h-5.1z"/>',
+  moon: '<path d="M20.2 14.8A8.6 8.6 0 1 1 9.2 3.8a7 7 0 1 0 11 11z"/><path d="M18.6 2.6l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#fde68a"/>',
+  book: '<path d="M12 6.2C10 4.6 7.4 4.1 4 4.1v14.2c3.4 0 6 .5 8 2.1 2-1.6 4.6-2.1 8-2.1V4.1c-3.4 0-6 .5-8 2.1z"/><path d="M12 6.2v14.2" fill="none" stroke="#1e293b" stroke-width="1.6"/><path d="M6.4 8.2c1.5-.1 2.7.1 3.8.7M6.4 11.4c1.5-.1 2.7.1 3.8.7M13.8 8.9c1.1-.6 2.3-.8 3.8-.7M13.8 12.1c1.1-.6 2.3-.8 3.8-.7" fill="none" stroke="#1e293b" stroke-width="1.3" stroke-linecap="round" opacity=".65"/>',
+  sound: '<path d="M4 9.5v5h3.4L13 19V5L7.4 9.5z"/><path d="M16 9.2a4 4 0 0 1 0 5.6M18.4 6.8a7.4 7.4 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  soundOff: '<path d="M4 9.5v5h3.4L13 19V5L7.4 9.5z"/><path d="M16.2 9.8l5 5M21.2 9.8l-5 5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  lock: '<path d="M7 10.5V8a5 5 0 0 1 10 0v2.5h-2.6V8a2.4 2.4 0 0 0-4.8 0v2.5z"/><rect x="5" y="10.5" width="14" height="10" rx="2"/><circle cx="12" cy="15" r="1.9" fill="#1e293b"/><rect x="11.2" y="15.8" width="1.6" height="2.6" fill="#1e293b"/>',
+  shield: '<path d="M12 2.8 19.4 5.4v5.4c0 5-3 8.4-7.4 10.4C7.6 19.2 4.6 15.8 4.6 10.8V5.4z"/><path d="M12 7l3 3-3 3-3-3z" fill="#ffffff" opacity=".85"/>',
+  sword: '<path d="M15.8 3.2 20.8 3 21 8l-8.6 8.6-3.4-3.4z"/><path d="M8.2 12.4l3.4 3.4-1.8 1.8-3.4-3.4zM6.8 15.8l1.4 1.4-3.6 3.6-1.4-1.4z"/><circle cx="4" cy="20" r="1.6"/>',
+  heart: '<path d="M12 20.6C6.4 16.8 3.4 13.4 3.4 9.7A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.6 3.1c0 3.7-3 7.1-8.6 10.9z"/><ellipse cx="8.2" cy="9.4" rx="1.6" ry="2.2" fill="#ffffff" opacity=".7" transform="rotate(-20 8.2 9.4)"/>',
+  crown: '<path d="M3.6 18.4 5 8.6l4.6 3.8L12 5.6l2.4 6.8L19 8.6l1.4 9.8z"/><rect x="4.4" y="19.4" width="15.2" height="2"/><circle cx="12" cy="14.6" r="1.7" fill="#c084fc"/>',
+  spark: '<path d="M12 2.4l2 7.6 7.6 2-7.6 2-2 7.6-2-7.6-7.6-2 7.6-2z"/>',
+  question: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.4v1.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.4"/>',
+  gem: '<path d="M7 3.6h10l3.4 5L12 20.8 3.6 8.6z"/><path d="M3.6 8.6h16.8M12 20.8 8.4 8.6l2-5M12 20.8l3.6-12.2-2-5" fill="none" stroke="#0e7490" stroke-width="1.3" opacity=".7"/>',
+  snow: '<path d="M12 2.6v18.8M4 7l16 10M20 7 4 17M12 2.6 9.4 5.4M12 2.6l2.6 2.8M12 21.4l-2.6-2.8M12 21.4l2.6-2.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  house: '<path d="M12 3.4 21 11h-2.6v9.4h-4.8v-6h-3.2v6H5.6V11H3z"/>',
+  normal: '<circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.2"/>',
+  junk: '<path d="M8.4 4.2h7.2l4.2 6-3.4 9.4H7.6L4.2 10.2z"/><path d="M8.4 4.2 12 10l3.6-5.8M4.2 10.2h15.6M12 10v9.6" fill="none" stroke="#1e293b" stroke-width="1.3" opacity=".6"/>'
+};
+function gicon(name, color = 'currentColor') {
+  return `<svg class="gicon" data-icon="${name}" viewBox="0 0 24 24" fill="${color}" color="${color}" aria-hidden="true">${GICON_PATHS[name] || ''}</svg>`;
+}
+const SPIRIT_ICON_NAMES = { 1: 'flame', 2: 'drop', 3: 'leaf', 4: 'bolt', 5: 'moon' };
+function spiritIcon(formId) {
+  const c = COLORS[formId - 1];
+  return gicon(SPIRIT_ICON_NAMES[formId], c ? c.color : 'currentColor');
+}
+// Canvas用: 精霊・ハート・星などを図形で描く(中心 x,y・大きさ size)
+function drawGameIcon(ctx, name, x, y, size, color) {
+  const u = size / 24;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(u, u);
+  ctx.translate(-12, -12);
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  if (name === 'flame') {
+    ctx.beginPath();
+    ctx.moveTo(12, 2);
+    ctx.bezierCurveTo(13, 6.2, 8.8, 7.6, 8.8, 11.2);
+    ctx.bezierCurveTo(8.8, 13.4, 15.2, 13.4, 15.2, 11.2);
+    ctx.bezierCurveTo(15.2, 9.6, 14.3, 8.7, 13.5, 7.6);
+    ctx.bezierCurveTo(15.7, 9.4, 17.2, 11.2, 17.2, 13.6);
+    ctx.bezierCurveTo(17.2, 17.6, 13.6, 20.4, 11.6, 20.4);
+    ctx.bezierCurveTo(8.4, 20.4, 6, 17.4, 6, 13.2);
+    ctx.bezierCurveTo(6, 8.6, 11, 6.2, 12, 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff7e0';
+    ctx.beginPath(); ctx.ellipse(12, 16.8, 3.2, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (name === 'drop') {
+    ctx.beginPath();
+    ctx.moveTo(12, 2.4);
+    ctx.bezierCurveTo(15.1, 6.7, 18.1, 10.1, 18.1, 13.5);
+    ctx.bezierCurveTo(18.1, 17.4, 15.4, 20.4, 12, 20.4);
+    ctx.bezierCurveTo(8.6, 20.4, 5.9, 17.4, 5.9, 13.5);
+    ctx.bezierCurveTo(5.9, 10.1, 8.9, 6.7, 12, 2.4);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.ellipse(9.4, 14.6, 1.7, 2.6, -0.3, 0, Math.PI * 2); ctx.fill();
+  } else if (name === 'leaf') {
+    ctx.beginPath();
+    ctx.moveTo(4.8, 19.2);
+    ctx.bezierCurveTo(4.8, 10.4, 10.2, 4.6, 20, 4);
+    ctx.bezierCurveTo(20.6, 13.8, 14.8, 19.2, 6, 19.2);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#064e3b'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(5.4, 18.6);
+    ctx.bezierCurveTo(8.4, 13.4, 12.6, 9.2, 18, 6); ctx.stroke();
+  } else if (name === 'bolt') {
+    ctx.beginPath();
+    ctx.moveTo(13.2, 1.8); ctx.lineTo(4.8, 13.4); ctx.lineTo(9.9, 13.4);
+    ctx.lineTo(7.8, 22.2); ctx.lineTo(16.2, 10.6); ctx.lineTo(11.1, 10.6);
+    ctx.closePath(); ctx.fill();
+  } else if (name === 'moon') {
+    ctx.beginPath(); ctx.arc(11, 12.4, 8.6, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(15.4, 9.2, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.moveTo(18.6, 2.6); ctx.lineTo(19.5, 4.9); ctx.lineTo(21.8, 5.8);
+    ctx.lineTo(19.5, 6.7); ctx.lineTo(18.6, 9); ctx.lineTo(17.7, 6.7);
+    ctx.lineTo(15.4, 5.8); ctx.lineTo(17.7, 4.9);
+    ctx.closePath(); ctx.fill();
+  } else if (name === 'heart') {
+    ctx.beginPath();
+    ctx.moveTo(12, 20.6);
+    ctx.bezierCurveTo(6.4, 16.8, 3.4, 13.4, 3.4, 9.7);
+    ctx.bezierCurveTo(3.4, 6.8, 5.6, 5, 8.2, 5);
+    ctx.bezierCurveTo(9.8, 5, 11.2, 5.8, 12, 7);
+    ctx.bezierCurveTo(12.8, 5.8, 14.2, 5, 15.8, 5);
+    ctx.bezierCurveTo(18.4, 5, 20.6, 6.8, 20.6, 9.7);
+    ctx.bezierCurveTo(20.6, 13.4, 17.6, 16.8, 12, 20.6);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath(); ctx.ellipse(8.2, 9.4, 1.6, 2.2, -0.35, 0, Math.PI * 2); ctx.fill();
+  } else if (name === 'spark') {
+    ctx.beginPath();
+    ctx.moveTo(12, 2.4); ctx.lineTo(14, 10); ctx.lineTo(21.6, 12); ctx.lineTo(14, 14);
+    ctx.lineTo(12, 21.6); ctx.lineTo(10, 14); ctx.lineTo(2.4, 12); ctx.lineTo(10, 10);
+    ctx.closePath(); ctx.fill();
+  } else if (name === 'swirl') {
+    ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(12, 12, 8.4, 0.4, Math.PI * 1.55); ctx.stroke();
+    ctx.beginPath(); ctx.arc(12, 12, 5.2, Math.PI * 1.1, Math.PI * 2.35); ctx.stroke();
+    ctx.beginPath(); ctx.arc(12, 12, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else if (name === 'sword') {
+    ctx.beginPath();
+    ctx.moveTo(15.8, 3.2); ctx.lineTo(20.8, 3); ctx.lineTo(21, 8);
+    ctx.lineTo(12.4, 16.6); ctx.lineTo(9, 13.2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillRect(6.4, 14.2, 4.6, 2.4);
+    ctx.save(); ctx.translate(6.4, 17.6); ctx.rotate(Math.PI / 4); ctx.fillRect(-1.1, -2.6, 2.2, 5.2); ctx.restore();
+    ctx.beginPath(); ctx.arc(4, 20, 1.7, 0, Math.PI * 2); ctx.fill();
+  } else if (name === 'snow') {
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      const a = i * Math.PI / 3;
+      ctx.beginPath();
+      ctx.moveTo(12 - Math.cos(a) * 9, 12 - Math.sin(a) * 9);
+      ctx.lineTo(12 + Math.cos(a) * 9, 12 + Math.sin(a) * 9);
+      ctx.stroke();
+    }
+  } else if (name === 'shield') {
+    ctx.beginPath();
+    ctx.moveTo(12, 2.8); ctx.lineTo(19.4, 5.4); ctx.lineTo(19.4, 10.8);
+    ctx.bezierCurveTo(19.4, 15.8, 16.4, 19.2, 12, 21.2);
+    ctx.bezierCurveTo(7.6, 19.2, 4.6, 15.8, 4.6, 10.8);
+    ctx.lineTo(4.6, 5.4);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.beginPath();
+    ctx.moveTo(12, 7); ctx.lineTo(15, 10); ctx.lineTo(12, 13); ctx.lineTo(9, 10);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawSpiritIcon(ctx, formId, x, y, size) {
+  const c = COLORS[formId - 1];
+  drawGameIcon(ctx, SPIRIT_ICON_NAMES[formId], x, y, size, c ? c.color : '#e2e8f0');
+}
+
 const COLORS = [
-  { id: 0, formId: 1, name: 'ブレイカー', spirit: 'フレア', icon: '🔥', color: '#ff4d5a', actionName: '突進＆加速', shape: '△', shapeName: '三角形' },
-  { id: 1, formId: 2, name: 'スカイ',     spirit: 'ソラ',   icon: '💧', color: '#38bdf8', actionName: '上昇＆スカイダイブ', shape: '×', shapeName: '交差' },
-  { id: 2, formId: 3, name: 'シューター', spirit: 'リーフ', icon: '🍀', color: '#34d399', actionName: '連射レーザー', shape: '―', shapeName: '直線' },
-  { id: 3, formId: 4, name: 'エレキ',     spirit: 'ボルト', icon: '⚡', color: '#facc15', actionName: '疾走＆放電', shape: '□', shapeName: '四角形' },
-  { id: 4, formId: 5, name: 'シャドウ',   spirit: 'シェイド', icon: '🌑', color: '#c084fc', actionName: '影潜り', shape: '☆', shapeName: '五芒星' }
+  { id: 0, formId: 1, name: 'ブレイカー', spirit: 'フレア', icon: '△', color: '#ff4d5a', actionName: '突進＆加速', shape: '△', shapeName: '三角形' },
+  { id: 1, formId: 2, name: 'スカイ',     spirit: 'ソラ',   icon: '×', color: '#38bdf8', actionName: '上昇＆スカイダイブ', shape: '×', shapeName: '交差' },
+  { id: 2, formId: 3, name: 'シューター', spirit: 'リーフ', icon: '―', color: '#34d399', actionName: '連射レーザー', shape: '―', shapeName: '直線' },
+  { id: 3, formId: 4, name: 'エレキ',     spirit: 'ボルト', icon: '□', color: '#facc15', actionName: '疾走＆放電', shape: '□', shapeName: '四角形' },
+  { id: 4, formId: 5, name: 'シャドウ',   spirit: 'シェイド', icon: '☆', color: '#c084fc', actionName: '影潜り', shape: '☆', shapeName: '五芒星' }
 ];
 
 // 契約時間の基準は15秒(900フレーム)。図形の出来で前後する:
@@ -1596,7 +1747,12 @@ class GrimoireManager {
   showToast(text, color = '#fff') {
     const el = document.getElementById('matchToast');
     if (!el) return;
-    el.textContent = text;
+    el.innerHTML = String(text)
+      .replace(/\u{1F4D6}/gu, gicon('book', '#fde68a'))
+      .replace(/\u{1F9CA}/gu, gicon('snow', '#7dd3fc'))
+      .replace(/\u{1F480}|\u{1FAA8}/gu, gicon('junk', '#a78bfa'))
+      .replace(/\u{1F9F9}|\u{1F389}/gu, gicon('spark', '#fde047'))
+      .replace(/\u{1F512}/gu, gicon('lock', '#94a3b8'));
     el.style.color = color;
     el.style.borderColor = color;
     el.classList.add('show');
@@ -1668,7 +1824,7 @@ class GrimoireManager {
       n++;
     }
     if (n > 0) {
-      this.showToast('🧊 精霊点が' + n + 'つ凍った！タップか攻撃で解凍！', '#7dd3fc');
+      this.showToast('❄ 精霊点が' + n + 'つ凍った！タップか攻撃で解凍！', '#7dd3fc');
       this.refreshGrimoireUI();
     }
     return n;
@@ -1680,7 +1836,7 @@ class GrimoireManager {
       const idx = arr[Math.floor(Math.random() * arr.length)];
       this.frozenPoints.delete(idx);
       this.thawFx.push({ index: idx, frames: GRIMOIRE_THAW_FX_FRAMES });
-      this.showToast('🧊 点解凍！', '#7dd3fc');
+      this.showToast('❄ 点解凍！', '#7dd3fc');
       this.refreshGrimoireUI();
       return true;
     }
@@ -1693,7 +1849,7 @@ class GrimoireManager {
     this.frozenPoints.delete(index);
     this.thawFx.push({ index, frames: GRIMOIRE_THAW_FX_FRAMES });
     sfx.play('thaw');
-    this.showToast('🧊 タップで解凍！', '#7dd3fc');
+    this.showToast('❄ タップで解凍！', '#7dd3fc');
     this.refreshGrimoireUI();
     return true;
   }
@@ -1739,8 +1895,8 @@ class GrimoireManager {
     if (!pos) return false;
     this.junkPoints.push({ id: ++this.junkSeq, x: pos.x, y: pos.y });
     this.showToast(source === 'damage'
-      ? '🪨 被弾！魔導書にお邪魔点が落ちた！クリックで破棄！'
-      : '💀 魔導書にお邪魔点が落ちた！クリックで破棄！', '#c084fc');
+      ? '◆ 被弾！魔導書にお邪魔点が落ちた！クリックで破棄！'
+      : '◆ 魔導書にお邪魔点が落ちた！クリックで破棄！', '#c084fc');
     this.drawGrimoire();
     return true;
   }
@@ -1751,7 +1907,7 @@ class GrimoireManager {
     if (i < 0) return false;
     this.junkPoints.splice(i, 1);
     sfx.play('break');
-    this.showToast('📖 お邪魔点を破棄！', '#fde047');
+    this.showToast('✦ お邪魔点を破棄！', '#fde047');
     this.drawGrimoire();
     return true;
   }
@@ -1761,8 +1917,8 @@ class GrimoireManager {
     const frozenCount = this.frozenPoints.size;
     this.junkPoints = [];
     this.frozenPoints = new Set();
-    if (junkCount > 0) this.showToast('🧹 お邪魔点' + junkCount + '個をクリア！', '#86efac');
-    else if (frozenCount > 0) this.showToast('🧊 氷結を解除！', '#7dd3fc');
+    if (junkCount > 0) this.showToast('✦ お邪魔点' + junkCount + '個をクリア！', '#86efac');
+    else if (frozenCount > 0) this.showToast('❄ 氷結を解除！', '#7dd3fc');
     if (junkCount > 0 || frozenCount > 0) this.render();
     return junkCount;
   }
@@ -2130,7 +2286,7 @@ class GrimoireManager {
     if ((nodeIds || []).some(id => this.frozenPoints.has(id))) {
       this.shakeGrimoire();
       sfx.play('reject');
-      this.clearSelection('🧊 凍った精霊点は結べない！タップか攻撃で解凍！');
+      this.clearSelection('❄ 凍った精霊点は結べない！タップか攻撃で解凍！');
       this.lastTraceResult = { ok: false, reason: 'frozen' };
       this.refreshGrimoireUI();
       return this.lastTraceResult;
@@ -2153,7 +2309,7 @@ class GrimoireManager {
       this.shakeGrimoire();
       sfx.play('reject');
       const c = COLORS[formId - 1];
-      this.clearSelection('🔒 ' + c.spirit + 'はまだ解放されていないよ！');
+      this.clearSelection('✕ ' + c.spirit + 'はまだ解放されていないよ！');
       this.lastTraceResult = { ok: false, reason: 'locked', formId, shapeResult: result };
       this.refreshGrimoireUI();
       return this.lastTraceResult;
@@ -2290,11 +2446,11 @@ class GrimoireManager {
       if (!this.trace.includes(node.id) && this.trace.length < GRIMOIRE_MAX_SELECT) {
         const last = this.nodeById(this.trace[this.trace.length - 1]);
         if (this.segmentHitsJunk(last, node)) {
-          this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
+          this.breakTrace('junk', '◆ お邪魔点に触れて描画が途切れた！クリックで破棄！');
           return 'junk-break';
         }
         if (this.segmentHitsFrozen(last, node, node.id)) {
-          this.breakTrace('frozen', '🧊 凍った点は結べない！タップか攻撃で解凍！');
+          this.breakTrace('frozen', '❄ 凍った点は結べない！タップか攻撃で解凍！');
           return 'frozen-break';
         }
         this.trace.push(node.id);
@@ -2329,7 +2485,7 @@ class GrimoireManager {
     const last = this.nodeById(this.trace[this.trace.length - 1]);
     const cursor = { x, y };
     if (last && this.segmentHitsJunk(last, cursor)) {
-      this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
+      this.breakTrace('junk', '◆ お邪魔点に触れて描画が途切れた！クリックで破棄！');
       return;
     }
     const node = this.findNodeAt(x, y, GRIMOIRE_NODE_HIT_MOVE);
@@ -2345,7 +2501,7 @@ class GrimoireManager {
     if (node.id === this.trace[0] && this.trace.length >= 3) {
       if (!this.selectedClosed) {
         if (last && this.segmentHitsJunk(last, node)) {
-          this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
+          this.breakTrace('junk', '◆ お邪魔点に触れて描画が途切れた！クリックで破棄！');
           return;
         }
         this.selectedClosed = true;
@@ -2355,16 +2511,16 @@ class GrimoireManager {
       return;
     }
     if (this.frozenPoints.has(node.id) && !this.trace.includes(node.id)) {
-      this.breakTrace('frozen', '🧊 凍った点は結べない！タップか攻撃で解凍！');
+      this.breakTrace('frozen', '❄ 凍った点は結べない！タップか攻撃で解凍！');
       return;
     }
     if (!this.trace.includes(node.id) && this.trace.length < GRIMOIRE_MAX_SELECT) {
       if (last && this.segmentHitsJunk(last, node)) {
-        this.breakTrace('junk', '💀 お邪魔点に触れて描画が途切れた！クリックで破棄！');
+        this.breakTrace('junk', '◆ お邪魔点に触れて描画が途切れた！クリックで破棄！');
         return;
       }
       if (last && this.segmentHitsFrozen(last, node, node.id)) {
-        this.breakTrace('frozen', '🧊 凍った点は結べない！タップか攻撃で解凍！');
+        this.breakTrace('frozen', '❄ 凍った点は結べない！タップか攻撃で解凍！');
         return;
       }
       this.trace.push(node.id);
@@ -2423,7 +2579,7 @@ class GrimoireManager {
       const c = COLORS[result.formId - 1];
       const possessed = !!(window.game && game.spiritEntry && game.spiritEntry(result.formId));
       const released = !window.game || !game.releasedForms || game.releasedForms.has(result.formId);
-      return result.shapeSymbol + ' ' + c.spirit + (released ? (possessed ? ' 延長' : ' 憑依') : ' 🔒未解放') +
+      return result.shapeSymbol + ' ' + c.spirit + (released ? (possessed ? ' 延長' : ' 憑依') : ' 未解放') +
         ' · ×' + result.totalPowerMultiplier.toFixed(2) +
         (result.isMonochrome ? ' ✦同色覚醒' : '') +
         (result.crossesGhost ? ' · 残像交差' : '');
@@ -2436,10 +2592,10 @@ class GrimoireManager {
     }
     if (this.guideForm >= 1 && this.guideForm <= 5) {
       const c = COLORS[this.guideForm - 1];
-      return '🛡 バリアは' + c.icon + c.spirit + '！' + c.shape + c.shapeName + 'の結び方をなぞろう！';
+      return '◇ バリアは' + c.icon + c.spirit + '！' + c.shape + c.shapeName + 'の結び方をなぞろう！';
     }
     if (this.frozenPoints.size > 0) {
-      return '🧊 凍った精霊点はタップで解凍できるよ';
+      return '❄ 凍った精霊点はタップで解凍できるよ';
     }
     return '周りの精霊たちを結んで集める';
   }
@@ -2469,7 +2625,7 @@ class GrimoireManager {
     if (!this.grimoireCanvas) { this.render(); return; }
     const titleEl = document.getElementById('puzzleTitle');
     const descEl = document.getElementById('puzzleDesc');
-    if (titleEl) titleEl.textContent = '📖 魔導書';
+    if (titleEl) titleEl.innerHTML = gicon('book', '#fde68a') + ' 魔導書';
     if (descEl) {
       descEl.textContent = this.grimoireDesc();
       const result = this.currentShapeResult();
@@ -2894,7 +3050,7 @@ class GrimoireManager {
   }
 
   renderGrimoire(titleEl, descEl, boardEl) {
-    if (titleEl) titleEl.textContent = '📖 魔導書';
+    if (titleEl) titleEl.innerHTML = gicon('book', '#fde68a') + ' 魔導書';
     if (descEl) descEl.textContent = this.grimoireDesc();
     const wrap = document.createElement('div');
     wrap.className = 'grimoire-wrap';
@@ -3019,7 +3175,7 @@ class GrimoireManager {
 const STAGES = [
 {
     name: 'STAGE 1: フレアの試練',
-    secretHint: '✨秘密ルート: 🔥赤の突進で壁を壊して進もう！',
+    secretHint: '✦秘密ルート: △赤の突進で壁を壊して進もう！',
     map: [
       '##############################################################################################',
       '#          R           M     R              R             R                   R R     M   #',
@@ -3038,7 +3194,7 @@ const STAGES = [
   },
   {
     name: 'STAGE 2: ソラの試練',
-    secretHint: '✨秘密ルート: 💧青で大上昇 → 🔥赤突進！',
+    secretHint: '✦秘密ルート: ×青で大上昇 → △赤突進！',
     map: [
       '############################################################################################',
       '#              M                      R              ###                        M          #',
@@ -3057,7 +3213,7 @@ const STAGES = [
   },
   {
     name: 'STAGE 3: リーフの試練',
-    secretHint: '✨秘密ルート: 💧青で飛び → 🍀緑で的撃ち → 🔥赤突進！',
+    secretHint: '✦秘密ルート: ×青で飛び → ―緑で的撃ち → △赤突進！',
     map: [
       '##################################################################################################',
       '#            R                           M     G                              R          M       #',
@@ -3076,7 +3232,7 @@ const STAGES = [
   },
   {
     name: 'STAGE 4: 最終の試練',
-    secretHint: '✨秘密ルート: 🌑紫影潜り → 💧青で大上昇 → 🍀緑で的撃ち → ⚡黄放電！',
+    secretHint: '✦秘密ルート: ☆紫影潜り → ×青で大上昇 → ―緑で的撃ち → □黄放電！',
     map: [
       '################################################################################################',
       '            P         M         R         G           Y         P         M         R',
@@ -3100,7 +3256,7 @@ const TUTORIAL_STEPS = [
   '② Spaceでジャンプしてみよう！',
   '③ Eキーで魔導書を開いて、3点を結んで△三角形を作ろう！',
   '④ Zでダッシュ！',
-  '⑤ 赤の壁は🔥突進で突破しよう！'
+  '⑤ 赤の壁は△突進で突破しよう！'
 ];
 
 // 熾焰火球(Blazing Fireball)像素風VFXをフレアの炎ダッシュに適用。
@@ -3403,7 +3559,7 @@ class ActionGame {
     const carryOver = !showTitle && !!prevPlayer && idx !== this.stageIndex;
     this.stageIndex = idx;
     // 段階的解放: タイトルに戻ると最初から(精霊は未解放)。
-    // ステージが進むと精霊が増える(STAGE1:🔥 / STAGE2:+💧 / STAGE3:+🍀 / STAGE4:+⚡🌑)。
+    // ステージが進むと精霊が増える(STAGE1:△ / STAGE2:+× / STAGE3:+― / STAGE4:+□☆)。
     // リトライ(同じステージ)は解放状態をそのままにする。
     if (showTitle) {
       this.releasedForms = new Set();
@@ -3556,7 +3712,7 @@ class ActionGame {
         'ステージごとに精霊が解放！色付きの精霊点を結んで憑依（ステージ1は1柱まで、ステージ2から最大2柱）し、その力でギミックを突破してゴールを目指そう！<br>' +
         '△フレア ×ソラ ―リーフ □ボルト ☆シェイド／Z＝1柱目・X＝2柱目（合体技）・E/Tab＝魔導書を開閉<br>' +
         (best
-          ? `<br>🏆 ハイスコア: <b style="color:#fde047">${best.score} pts</b> (ランク ${best.rank})`
+          ? `<br>${gicon('crown', '#facc15')} ハイスコア: <b style="color:#fde047">${best.score} pts</b> (ランク ${best.rank})`
           : '') +
         `<br>⭐ レベル: <b style="color:#fde047">Lv ${this.level}</b> (EXP ${this.exp}/${this.expToNext()})　最大HP: <b style="color:#f472b6">${this.getMaxHp()}</b>` +
         (this.lastTotalScore !== null
@@ -3585,7 +3741,7 @@ class ActionGame {
     this.releasedForms.add(formId);
     this.discoveredForms[formId] = true;
     const c = COLORS[formId - 1];
-    if (this.player) this.addFloatingText(this.player.x, this.player.y - 20, `✨ ${c.spirit}解放！${c.icon}${c.name}の力！`, '#fde047');
+    if (this.player) this.addFloatingText(this.player.x, this.player.y - 20, `✦ ${c.spirit}解放！${c.icon}${c.name}の力！`, '#fde047');
     // 解放報酬: スコア+500 / EXP+50
     this.score += 500;
     this.gainExp(50);
@@ -3604,8 +3760,8 @@ class ActionGame {
     const names = newly.map(fid => COLORS[fid - 1].spirit).join('と');
     if (window.puzzles) {
       puzzles.showToast(idx === 1
-        ? `✨ ${names}解放！2柱同時憑依が解禁！`
-        : `✨ ${names}解放！`, '#fde047');
+        ? `✦ ${names}解放！2柱同時憑依が解禁！`
+        : `✦ ${names}解放！`, '#fde047');
     }
     sfx.play('win');
     const first = newly[0];
@@ -3644,7 +3800,7 @@ class ActionGame {
     const entry = this.spiritEntry(formId);
     if (entry) entry.overdrive = true;
     const cInfo = COLORS[formId - 1];
-    this.addFloatingText(p.x - 10, p.y - 26, `🔥 ${cInfo.icon}${cInfo.name} 覚醒！`, '#fde047');
+    this.addFloatingText(p.x - 10, p.y - 26, `△ ${cInfo.icon}${cInfo.name} 覚醒！`, '#fde047');
     this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#fde047', 18);
     // 新しく覚醒した瞬間だけ金色のフラッシュとリングで派手に
     if (isNew) {
@@ -3718,7 +3874,7 @@ class ActionGame {
     const cInfo = COLORS[formId - 1];
     // 解放済みの精霊だけ憑依できる(未解放は図形を結んでも憑依できない)
     if (!this.releasedForms.has(formId)) {
-      this.addFloatingText(p.x, p.y - 10, `🔒 ${cInfo.spirit}はまだ解放されていないよ！`, '#94a3b8');
+      this.addFloatingText(p.x, p.y - 10, `✕ ${cInfo.spirit}はまだ解放されていないよ！`, '#94a3b8');
       return false;
     }
     const result = opts.puzzleResult || null;
@@ -3738,7 +3894,7 @@ class ActionGame {
       this.addFloatingText(p.x - 16, p.y - 18,
         existing.overdrive && result && result.isMonochrome
           ? `✦ ${cInfo.spirit}同色オーバードライブ！契約延長 ×${powerMultiplier.toFixed(2)}`
-          : `✨ ${cInfo.spirit}契約延長 ×${powerMultiplier.toFixed(2)}`,
+          : `✦ ${cInfo.spirit}契約延長 ×${powerMultiplier.toFixed(2)}`,
         '#fde047');
     } else {
       // 同時憑依はステージ1で1柱、ステージ2から最大2柱。
@@ -3756,7 +3912,7 @@ class ActionGame {
         this.addFloatingText(p.x - 16, p.y - 18,
           overdrive && result && result.isMonochrome
             ? `✦ ${cInfo.icon}${cInfo.spirit}同色オーバードライブ！契約${Math.round(durationFrames / 60)}秒 ×${powerMultiplier.toFixed(2)}`
-            : `✨ ${cInfo.icon}${cInfo.spirit}憑依！契約${Math.round(durationFrames / 60)}秒 ×${powerMultiplier.toFixed(2)}`,
+            : `✦ ${cInfo.icon}${cInfo.spirit}憑依！契約${Math.round(durationFrames / 60)}秒 ×${powerMultiplier.toFixed(2)}`,
           cInfo.color);
       }
     }
@@ -3822,17 +3978,18 @@ class ActionGame {
       slot.className = 'form-slot' + (released ? ' ready' : ' locked') + (entry ? ' active' : '') + (awakened ? ' awakened' : '');
       slot.id = `formSlot${fid}`;
       if (entry) slot.style.borderColor = cInfo.color;
-      const status = !released ? '🔒 未解放'
-        : entry ? `憑依中（${slotIdx === 0 ? 'Z' : 'X'}）×${(entry.powerMultiplier || 1).toFixed(2)}`
+      // 憑依中はスロット下の文字を出さない(アイコン・名前・契約時間だけ)
+      const status = !released ? gicon('lock', '#94a3b8') + ' 未解放'
+        : entry ? ''
         : `${cInfo.shape}を結んで憑依`;
       slot.innerHTML = `
         <span class="key-num">${cInfo.shape}</span>
         <span class="time-badge" id="slotContract${fid}" style="display:${entry ? 'block' : 'none'}">${entry ? '契約 ' + Math.ceil(entry.contract / 60) + 's' : ''}</span>
-        <div class="f-icon">${discovered ? cInfo.icon : '❓'}</div>
+        <div class="f-icon">${discovered ? spiritIcon(fid) : gicon('question', '#64748b')}</div>
         <div class="f-name" style="color:${discovered && released ? cInfo.color : '#64748b'}">${discovered ? cInfo.spirit + '（' + cInfo.name + '）' : '？？？'}</div>
         <div class="f-act">${discovered ? cInfo.shape + cInfo.shapeName + '：' + cInfo.actionName : 'まだ出会っていない力'}</div>
-        <div class="awaken-badge" id="slotAwaken${fid}" style="display:${awakened ? 'block' : 'none'}">🔥覚醒 ${Math.ceil(this.player.awaken[fid] / 60)}s</div>
-        <div class="slot-status">${status}</div>
+        <div class="awaken-badge" id="slotAwaken${fid}" style="display:${awakened ? 'block' : 'none'}">${gicon('flame', '#fde047')}覚醒 ${Math.ceil(this.player.awaken[fid] / 60)}s</div>
+        ${status ? `<div class="slot-status">${status}</div>` : ''}
       `;
       slot.onclick = () => {
         // スロットは表示用。クリックすると魔導書が出現し、図形を描いて憑依する。
@@ -3850,11 +4007,11 @@ class ActionGame {
     if (!box || !this.player) return;
     const extra = this.discoveredExtra || {};
     const FORM_LINES = {
-      1: '<b style="color:#ff4d5a">△ 🔥 フレア(赤)</b>：赤壁破壊＋突進＆高速移動',
-      2: '<b style="color:#38bdf8">× 💧 ソラ(青)</b>：3段跳＆大上昇、上昇中にACTで急降下攻撃',
-      3: '<b style="color:#34d399">― 🍀 リーフ(緑)</b>：的を起動＆連射レーザー',
-      4: '<b style="color:#facc15">□ ⚡ ボルト(黄)</b>：電流無効・疾走＆放電バリア',
-      5: '<b style="color:#c084fc">☆ 🌑 シェイド(紫)</b>：影潜りでステルス＆すり抜け'
+      1: `<b style="color:#ff4d5a">△ ${spiritIcon(1)} フレア(赤)</b>：赤壁破壊＋突進＆高速移動`,
+      2: `<b style="color:#38bdf8">× ${spiritIcon(2)} ソラ(青)</b>：3段跳＆大上昇、上昇中にACTで急降下攻撃`,
+      3: `<b style="color:#34d399">― ${spiritIcon(3)} リーフ(緑)</b>：的を起動＆連射レーザー`,
+      4: `<b style="color:#facc15">□ ${spiritIcon(4)} ボルト(黄)</b>：電流無効・疾走＆放電バリア`,
+      5: `<b style="color:#c084fc">☆ ${spiritIcon(5)} シェイド(紫)</b>：影潜りでステルス＆すり抜け`
     };
     const lines = [];
     let known = 0;
@@ -3865,16 +4022,16 @@ class ActionGame {
       // 次に解放する精霊のヒント
       const next = COLORS.find(c => !this.releasedForms.has(c.formId));
       const nextStage = [1, 2, 3, 4, 4][next.formId - 1];
-      lines.push(`<div>❓ <b>？？？</b>：次の精霊は <b style="color:${next.color}">${next.icon} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
+      lines.push(`<div>${gicon('question', '#94a3b8')} <b>？？？</b>：次の精霊は <b style="color:${next.color}">${spiritIcon(next.formId)} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
     }
     if (known >= 1) {
-      lines.push('<div>📖 <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉</div>');
-      lines.push('<div>🤝 <b>合体技</b>（X）：🔥フレア＋🌑シェイド＝影入りダッシュ（敵とP壁を透過）／🔥フレア＋⚡ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>');
+      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉</div>`);
+      lines.push(`<div>${gicon('spark', '#fde047')} <b>合体技</b>（X）：${spiritIcon(1)}フレア＋${spiritIcon(5)}シェイド＝影入りダッシュ（敵とP壁を透過）／${spiritIcon(1)}フレア＋${spiritIcon(4)}ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>`);
     }
-    if (known >= 2) lines.push('<div><b style="color:#7dd3fc">💎 隠し</b>：精霊の力で上空の秘密ルートへ！</div>');
-    if (extra.awaken) lines.push('<div><b style="color:#fde047">🔥 覚醒</b>：精霊解放時に自動憑依＋10秒オーバードライブ！</div>');
-    if (extra.freeze) lines.push('<div><b style="color:#7dd3fc">🧊 氷結</b>：ガーディアンやボスが精霊点を凍らせる。凍った点はタップで解凍できるよ！アクションの攻撃を当てても1つずつ解凍！</div>');
-    if (extra.boss) lines.push('<div><b style="color:#c084fc">👑 カラーシフト・ボス</b>：弱点の色が変わる！魔導書のガイドを見て素早く精霊点を結び、同じ色のアクションで大ダメージ＆スタン。違う色は反撃される！お邪魔点はクリックで破棄！</div>');
+    if (known >= 2) lines.push(`<div><b style="color:#7dd3fc">${gicon('gem', '#7dd3fc')} 隠し</b>：精霊の力で上空の秘密ルートへ！</div>`);
+    if (extra.awaken) lines.push(`<div><b style="color:#fde047">${gicon('flame', '#fde047')} 覚醒</b>：精霊解放時に自動憑依＋10秒オーバードライブ！</div>`);
+    if (extra.freeze) lines.push(`<div><b style="color:#7dd3fc">${gicon('snow', '#7dd3fc')} 氷結</b>：ガーディアンやボスが精霊点を凍らせる。凍った点はタップで解凍できるよ！アクションの攻撃を当てても1つずつ解凍！</div>`);
+    if (extra.boss) lines.push(`<div><b style="color:#c084fc">${gicon('crown', '#facc15')} カラーシフト・ボス</b>：弱点の色が変わる！魔導書のガイドを見て素早く精霊点を結び、同じ色のアクションで大ダメージ＆スタン。違う色は反撃される！お邪魔点はクリックで破棄！</div>`);
     box.innerHTML = lines.join('');
     this.scheduleFit();
   }
@@ -3904,7 +4061,7 @@ class ActionGame {
     const bar = document.getElementById('tutorialBar');
     if (bar) bar.classList.add('hidden');
     this.scheduleFit();
-    if (celebrate && window.puzzles) puzzles.showToast('🎉 チュートリアルクリア！あとは自由に進もう！', '#fde047');
+    if (celebrate && window.puzzles) puzzles.showToast('✦ チュートリアルクリア！あとは自由に進もう！', '#fde047');
   }
   skipTutorial() {
     this.finishTutorial(false);
@@ -3944,8 +4101,8 @@ class ActionGame {
       const slotEl = document.getElementById(`formSlot${fid}`);
       if (awEl) {
         awEl.style.display = aw > 0 ? 'block' : 'none';
-        const text = `🔥覚醒 ${Math.ceil(aw / 60)}s`;
-        if (awEl.textContent !== text) awEl.textContent = text;
+        const text = gicon('flame', '#fde047') + `覚醒 ${Math.ceil(aw / 60)}s`;
+        if (awEl.innerHTML !== text) awEl.innerHTML = text;
       }
       if (ctEl) {
         ctEl.style.display = entry ? 'block' : 'none';
@@ -3965,7 +4122,7 @@ class ActionGame {
       document.getElementById('hudHearts').textContent = '♥'.repeat(Math.max(0, p.hp)) + '♡'.repeat(Math.max(0, p.maxHp - p.hp));
       document.getElementById('hudScore').textContent = this.score;
       document.getElementById('hudExp').textContent = `Lv ${this.level}　EXP ${this.exp}/${this.expToNext()}`;
-      document.getElementById('hudStyleBadge').textContent = `📖 解放 ${this.releasedForms.size}/5`;
+      document.getElementById('hudStyleBadge').innerHTML = gicon('book', '#fde68a') + ` 解放 ${this.releasedForms.size}/5`;
     }
 
     const badge = document.getElementById('hudFormBadge');
@@ -3976,21 +4133,21 @@ class ActionGame {
     if (p.spirits.length > 0) {
       nextText = p.spirits.map(sp => {
         const cInfo = COLORS[sp.formId - 1];
-        return `${cInfo.icon}${cInfo.spirit} ${Math.ceil(sp.contract / 60)}s${sp.overdrive ? '🔥' : ''}`;
+        return `${spiritIcon(sp.formId)}${cInfo.spirit} ${Math.ceil(sp.contract / 60)}s${sp.overdrive ? gicon('flame', '#fde047') : ''}`;
       }).join(' ＋ ');
       borderColor = COLORS[p.spirits[0].formId - 1].color;
       textColor = borderColor;
       lowTime = p.spirits.some(sp => sp.contract <= 180);
     } else if (p.form >= 1 && p.form <= 5) {
       const cInfo = COLORS[p.form - 1];
-      nextText = `${cInfo.icon} ${cInfo.name}${p.awaken[p.form] > 0 ? ' 🔥覚醒' : ''}`;
+      nextText = `${spiritIcon(p.form)} ${cInfo.name}${p.awaken[p.form] > 0 ? ' ' + gicon('flame', '#fde047') + '覚醒' : ''}`;
       borderColor = cInfo.color;
       textColor = cInfo.color;
     } else {
-      nextText = '⚪ ノーマル (魔導書に図形を描いて憑依)';
+      nextText = gicon('normal', '#94a3b8') + ' ノーマル (魔導書に図形を描いて憑依)';
     }
     if (force || this._lastFormBadgeText !== nextText) {
-      badge.textContent = nextText;
+      badge.innerHTML = nextText;
       badge.style.borderColor = borderColor;
       badge.style.color = textColor;
       badge.classList.toggle('low-time', lowTime);
@@ -4040,7 +4197,7 @@ class ActionGame {
         if (en.charging > 0) {
           en.charging = 0;
           en.freezeCd = 720;
-          this.addFloatingText(en.x - 10, en.y - 12, '💥 溜めを阻止！', '#7dd3fc');
+          this.addFloatingText(en.x - 10, en.y - 12, '✦ 溜めを阻止！', '#7dd3fc');
         }
         this.thawFrozenCell();
         if (en.hp <= 0) {
@@ -4052,19 +4209,19 @@ class ActionGame {
           this.screenFlash('#fde047', 10);
           this.hitStop = 6;
           this.shake = 10;
-          this.addFloatingText(en.x - 20, en.y - 14, '👑 ボス撃破！+1000', '#fde047');
+          this.addFloatingText(en.x - 20, en.y - 14, '♛ ボス撃破！+1000', '#fde047');
         } else {
           sfx.play('hit');
           this.spawnBurst(ex, ey, '#fff', 8);
           this.hitStop = 3;
           this.screenFlash('#fde047', 5);
-          this.addFloatingText(en.x - 10, en.y - 12, `💥 弱点ヒット！HP ${en.hp}/${en.maxHp}`, '#fde047');
+          this.addFloatingText(en.x - 10, en.y - 12, `✦ 弱点ヒット！HP ${en.hp}/${en.maxHp}`, '#fde047');
         }
         this.updateHUD(true);
         return true;
       }
       // 異色: バリアに弾かれて反撃を受ける(ダメージなし)
-      this.addFloatingText(en.x - 10, en.y - 12, '🛡 バリア！色が違う！', '#94a3b8');
+      this.addFloatingText(en.x - 10, en.y - 12, '◇ バリア！色が違う！', '#94a3b8');
       sfx.play('hit');
       // バリアに弾かれても攻撃は当たっているので凍ったマスが1つ解ける
       this.thawFrozenCell();
@@ -4080,7 +4237,7 @@ class ActionGame {
     if (en.charging > 0) {
       en.charging = 0;
       if (en.type === 'guardian') en.freezeCd = 720;
-      this.addFloatingText(en.x - 10, en.y - 12, '💥 溜めを阻止！', '#7dd3fc');
+      this.addFloatingText(en.x - 10, en.y - 12, '✦ 溜めを阻止！', '#7dd3fc');
     }
     // 攻撃が当たるごとに凍ったマスが1つ解ける
     this.thawFrozenCell();
@@ -4096,7 +4253,7 @@ class ActionGame {
       if (en.type === 'guardian') this.shake = Math.max(this.shake, 5);
       this.addFloatingText(en.x - 6, en.y - 22, `+${gain}`, '#fde047');
       if (en.type === 'guardian') this.addFloatingText(en.x - 10, en.y - 12, 'ガーディアン撃破!', '#fde047');
-      if (en.type === 'boss') this.addFloatingText(en.x - 20, en.y - 14, '👑 ボス撃破！+1000', '#fde047');
+      if (en.type === 'boss') this.addFloatingText(en.x - 20, en.y - 14, '♛ ボス撃破！+1000', '#fde047');
     } else {
       sfx.play('hit');
       this.spawnBurst(ex, ey, '#fff', 8);
@@ -4139,7 +4296,7 @@ class ActionGame {
           this.score += 150;
           this.updateHUD(true);
           sfx.play('break');
-          this.addFloatingText(gate.col * this.TILE - 35, 160, '⚔️ 敵全滅！封印解除！', '#fb923c');
+          this.addFloatingText(gate.col * this.TILE - 35, 160, '⚔ 敵全滅！封印解除！', '#fb923c');
         }
       }
     });
@@ -4183,10 +4340,10 @@ class ActionGame {
         p.vy = 0;
         sfx.play('dash');
         if (p.dashPhase === 'shadow') {
-          this.addFloatingText(p.x - 24, p.y - 16, '🌑🔥 影入りダッシュ！', '#c084fc');
+          this.addFloatingText(p.x - 24, p.y - 16, '☆△ 影入りダッシュ！', '#c084fc');
           this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#c084fc', 14);
         } else {
-          this.addFloatingText(p.x - 24, p.y - 16, '⚡🔥 雷まといダッシュ！', '#facc15');
+          this.addFloatingText(p.x - 24, p.y - 16, '□△ 雷まといダッシュ！', '#facc15');
           this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#facc15', 14);
           this.thunderDashZap();
         }
@@ -4204,7 +4361,7 @@ class ActionGame {
       p.vy = 0;
       sfx.play('dash');
       this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff4d5a', 12);
-      if (p.awaken[1] > 0) this.addFloatingText(p.x - 10, p.y - 16, '🔥 覚醒突進！', '#ff4d5a');
+      if (p.awaken[1] > 0) this.addFloatingText(p.x - 10, p.y - 16, '✦ 覚醒突進！', '#ff4d5a');
     } else if (formId === 2) {
       // 青・スカイ: 上昇中に再びACTを押すとスカイダイブ(急降下攻撃)。
       // 地上や落下中は今まで通りの大上昇。
@@ -4214,7 +4371,7 @@ class ActionGame {
         p.vx = p.dir * 1.5;
         p.actionCd = 24;
         sfx.play('dash');
-        this.addFloatingText(p.x - 10, p.y - 16, '💧 スカイダイブ!', '#38bdf8');
+        this.addFloatingText(p.x - 10, p.y - 16, '× スカイダイブ!', '#38bdf8');
         this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#38bdf8', 14);
       } else {
         p.vy = -10.0;
@@ -4232,7 +4389,7 @@ class ActionGame {
         this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 0, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
         this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: -5.4, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
         this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 5.4, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
-        this.addFloatingText(p.x - 10, p.y - 16, '🍀 3WAYレーザー!', '#34d399');
+        this.addFloatingText(p.x - 10, p.y - 16, '― 3WAYレーザー!', '#34d399');
       } else {
         this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 0, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
       }
@@ -4258,7 +4415,7 @@ class ActionGame {
           this.hitEnemy(en, 1, '#facc15', 4);
         }
       });
-      if (p.awaken[4] > 0) this.addFloatingText(p.x - 10, p.y - 16, '⚡ 全画面落雷!', '#facc15');
+      if (p.awaken[4] > 0) this.addFloatingText(p.x - 10, p.y - 16, '□ 全画面落雷!', '#facc15');
       this.coils.forEach(coil => {
         if (!coil.active && Math.hypot(coil.x - cx, coil.y - cy) < radius) {
           coil.active = true;
@@ -4274,7 +4431,7 @@ class ActionGame {
       p.actionCd = duration;
       sfx.play('warp');
       this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#c084fc', 14);
-      this.addFloatingText(p.x - 10, p.y - 16, p.awaken[5] > 0 ? '🌑 覚醒影潜り！すり抜け斬り！' : '🌑 影潜り！', '#c084fc');
+      this.addFloatingText(p.x - 10, p.y - 16, p.awaken[5] > 0 ? '☆ 覚醒影潜り！すり抜け斬り！' : '☆ 影潜り！', '#c084fc');
     }
   }
 
@@ -4397,21 +4554,21 @@ class ActionGame {
     if (midRow >= 0 && midRow < this.rows && frontCol >= 0 && frontCol < this.cols) {
       const ch = this.grid[midRow][frontCol];
       if (ch === 'R' && !this.hasSpirit(1)) {
-        this.addFloatingText(p.x - 30, p.y - 16, '🔥 △を描いてフレア憑依→突進で破壊！', '#ff4d5a');
+        this.addFloatingText(p.x - 30, p.y - 16, '△ △を描いてフレア憑依→突進で破壊！', '#ff4d5a');
         p.hintCd = 90;
       } else if (ch === 'G') {
-        this.addFloatingText(p.x - 35, p.y - 16, '🍀 ―を描いてリーフ憑依→レーザーで的を撃とう！', '#34d399');
+        this.addFloatingText(p.x - 35, p.y - 16, '― ―を描いてリーフ憑依→レーザーで的を撃とう！', '#34d399');
         p.hintCd = 90;
       } else if (ch === 'Y') {
-        this.addFloatingText(p.x - 35, p.y - 16, '⚡ □を描いてボルト憑依→放電でコイルを起動！', '#facc15');
+        this.addFloatingText(p.x - 35, p.y - 16, '□ □を描いてボルト憑依→放電でコイルを起動！', '#facc15');
         p.hintCd = 90;
       } else if (ch === 'P' && !this.hasSpirit(5)) {
-        this.addFloatingText(p.x - 35, p.y - 16, '🌑 ☆を描いてシェイド憑依→影潜りですり抜け！', '#c084fc');
+        this.addFloatingText(p.x - 35, p.y - 16, '☆ ☆を描いてシェイド憑依→影潜りですり抜け！', '#c084fc');
         p.hintCd = 90;
       } else if (ch === 'M') {
         const g = this.enemyGates.find(gt => gt.col === frontCol);
         const rem = g ? g.enemies.filter(e => !e.dead).length : 0;
-        this.addFloatingText(p.x - 40, p.y - 16, `⚔️ 手前の敵を全滅させよう！(残${rem}体)`, '#fb923c');
+        this.addFloatingText(p.x - 40, p.y - 16, `⚔ 手前の敵を全滅させよう！(残${rem}体)`, '#fb923c');
         p.hintCd = 90;
       }
     }
@@ -4430,7 +4587,7 @@ class ActionGame {
     this.updateHUD(true);
 
     if (p.hp > 0 && window.puzzles) {
-      if (puzzles.addJunkOnDamage()) this.addFloatingText(p.x - 10, p.y - 24, '🪨 お邪魔点追加!', '#f87171');
+      if (puzzles.addJunkOnDamage()) this.addFloatingText(p.x - 10, p.y - 24, '◆ お邪魔点追加!', '#f87171');
     }
 
     if (p.hp <= 0) {
@@ -4635,7 +4792,7 @@ class ActionGame {
           if (Math.abs(p.x + p.w / 2 - centerX) < Math.abs(oldX + p.w / 2 - centerX)) {
             p.x = oldX; p.vx = 0;
             if (p.hintCd <= 0) {
-              this.addFloatingText(p.x - 30, p.y - 16, '⚡ 電流床！□を描いてボルトに憑依しないと通れない！', '#facc15');
+              this.addFloatingText(p.x - 30, p.y - 16, '□ 電流床！□を描いてボルトに憑依しないと通れない！', '#facc15');
               p.hintCd = 70;
             }
           }
@@ -4696,7 +4853,7 @@ class ActionGame {
 
     this.blueSigns.forEach(bs => {
       if (p.hintCd <= 0 && !this.hasSpirit(2) && Math.abs(p.x - bs.x) < 42 && Math.abs(p.y - bs.y) < 48) {
-        this.addFloatingText(p.x - 30, p.y - 16, '💧 ×を描いてソラ憑依→上昇で登ろう！', '#38bdf8');
+        this.addFloatingText(p.x - 30, p.y - 16, '× ×を描いてソラ憑依→上昇で登ろう！', '#38bdf8');
         p.hintCd = 110;
       }
     });
@@ -4717,7 +4874,7 @@ class ActionGame {
       const standingOnS = p.onGround && cy + 1 < this.rows && this.grid[cy + 1][cx] === 'S';
       if ((onS || standingOnS) && !this.hasSpirit(4)) {
         if (p.hintCd <= 0) {
-          this.addFloatingText(p.x - 30, p.y - 16, '⚡ ボルトに憑依していないと感電！', '#facc15');
+          this.addFloatingText(p.x - 30, p.y - 16, '□ ボルトに憑依していないと感電！', '#facc15');
           p.hintCd = 70;
         }
         this.damagePlayer(1);
@@ -4725,7 +4882,7 @@ class ActionGame {
       if (this.grid[midY][cx] === 'X' || this.grid[cy][cx] === 'X') {
         if (this.boss && !this.boss.dead) {
           if (p.hintCd <= 0) {
-            this.addFloatingText(p.x - 40, p.y - 16, '👑 ボスを倒してから進もう！', '#c084fc');
+            this.addFloatingText(p.x - 40, p.y - 16, '♛ ボスを倒してから進もう！', '#c084fc');
             p.hintCd = 90;
           }
         } else {
@@ -4770,7 +4927,7 @@ class ActionGame {
         this.gainExp(10);
         sfx.play('gem');
         this.spawnBurst(gm.x, gm.y, '#38bdf8', 18);
-        this.addFloatingText(gm.x - 20, gm.y - 10, '💎 SECRET +200!', '#7dd3fc');
+        this.addFloatingText(gm.x - 20, gm.y - 10, '◆ SECRET +200!', '#7dd3fc');
         this.updateHUD(true);
       }
     });
@@ -4781,10 +4938,10 @@ class ActionGame {
         ht.taken = true;
         if (p.hp < p.maxHp) {
           p.hp = Math.min(p.maxHp, p.hp + 2);
-          this.addFloatingText(ht.x - 16, ht.y - 10, '💖 HP +2!', '#f472b6');
+          this.addFloatingText(ht.x - 16, ht.y - 10, '♥ HP +2!', '#f472b6');
         } else {
           this.score += 100;
-          this.addFloatingText(ht.x - 16, ht.y - 10, '💖 FULL +100!', '#f472b6');
+          this.addFloatingText(ht.x - 16, ht.y - 10, '♥ FULL +100!', '#f472b6');
         }
         sfx.play('gem');
         this.spawnBurst(ht.x, ht.y, '#f472b6', 16);
@@ -4823,7 +4980,7 @@ class ActionGame {
           en.charging--;
           if (en.charging === 0) {
             if (window.puzzles) puzzles.freezeRandomCells(2);
-            this.addFloatingText(en.x - 10, en.y - 14, '🧊 氷結攻撃！', '#7dd3fc');
+            this.addFloatingText(en.x - 10, en.y - 14, '❄ 氷結攻撃！', '#7dd3fc');
             this.screenFlash('#7dd3fc', 6);
             en.freezeCd = 720;
           }
@@ -4831,7 +4988,7 @@ class ActionGame {
           en.freezeCd--;
           if (en.freezeCd === 0) {
             en.charging = 90;
-            this.addFloatingText(en.x - 10, en.y - 14, '❄️ 氷結を溜めている！', '#7dd3fc');
+            this.addFloatingText(en.x - 10, en.y - 14, '❄ 氷結を溜めている！', '#7dd3fc');
             sfx.play('zap');
           }
         }
@@ -4887,7 +5044,7 @@ class ActionGame {
         boss.rainCd = 420;
         boss.shootCd = 90;
         const bInfo = COLORS[boss.barrier - 1];
-        this.addFloatingText(boss.x - 20, boss.y - 18, `👑 カラーシフト・ボス出現！今は${bInfo.icon}${bInfo.name}のバリア！`, bInfo.color);
+        this.addFloatingText(boss.x - 20, boss.y - 18, `♛ カラーシフト・ボス出現！今は${bInfo.icon}${bInfo.name}のバリア！`, bInfo.color);
         if (window.puzzles) puzzles.setGuide(boss.barrier);
         sfx.play('zap');
         this.shake = 6;
@@ -4905,7 +5062,7 @@ class ActionGame {
           const junkBlocked = window.puzzles ? puzzles.addJunkRain() : false;
           this.shake = 5;
           this.screenFlash('#c084fc', 5);
-          if (junkBlocked) this.addFloatingText(boss.x - 30, boss.y - 18, '💀 お邪魔点降臨！', '#c084fc');
+          if (junkBlocked) this.addFloatingText(boss.x - 30, boss.y - 18, '◆ お邪魔点降臨！', '#c084fc');
         }
         if (boss.shootCd > 0) boss.shootCd--;
         else {
@@ -4921,7 +5078,7 @@ class ActionGame {
           while (nb === boss.barrier) nb = 1 + Math.floor(Math.random() * 5);
           boss.nextBarrier = nb;
           const cInfo = COLORS[boss.barrier - 1];
-          this.addFloatingText(boss.x - 20, boss.y - 18, `🛡 バリア変化！今は${cInfo.icon}${cInfo.name}！`, cInfo.color);
+          this.addFloatingText(boss.x - 20, boss.y - 18, `◇ バリア変化！今は${cInfo.icon}${cInfo.name}！`, cInfo.color);
           this.spawnBurst(boss.x + boss.w / 2, boss.y + boss.h / 2, cInfo.color, 12);
           sfx.play('zap');
           // 魔導書は開かず、必要な図形のガイドだけ更新する(開くタイミングはプレイヤー次第)
@@ -4932,7 +5089,7 @@ class ActionGame {
           boss.charging--;
           if (boss.charging === 0) {
             if (window.puzzles) puzzles.freezeRandomCells(2);
-            this.addFloatingText(boss.x - 30, boss.y - 18, '🧊 氷結攻撃！', '#7dd3fc');
+            this.addFloatingText(boss.x - 30, boss.y - 18, '❄ 氷結攻撃！', '#7dd3fc');
             this.screenFlash('#7dd3fc', 6);
             boss.freezeCd = 720;
           }
@@ -4940,7 +5097,7 @@ class ActionGame {
           boss.freezeCd--;
           if (boss.freezeCd === 0) {
             boss.charging = 120;
-            this.addFloatingText(boss.x - 30, boss.y - 18, '❄️ ボスが氷結を溜めている！', '#7dd3fc');
+            this.addFloatingText(boss.x - 30, boss.y - 18, '❄ ボスが氷結を溜めている！', '#7dd3fc');
             sfx.play('zap');
           }
         }
@@ -5174,13 +5331,11 @@ class ActionGame {
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(ox - 2, oy - 2, 2, 0, Math.PI * 2); ctx.fill();
       ctx.font = 'bold 10px sans-serif';
-      ctx.fillText(c2.icon, ox - 6, oy - 9);
+      drawSpiritIcon(ctx, c2.formId, ox, oy - 13, 13);
       ctx.restore();
     }
     if (p.shadowTimer > 0) {
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillStyle = '#c084fc';
-      ctx.fillText('🌑', p.x + 4, p.y - 6);
+      drawSpiritIcon(ctx, 5, p.x + 10, p.y - 10, 15);
     }
   }
 
@@ -5394,7 +5549,7 @@ class ActionGame {
         p.hp = Math.min(p.maxHp, p.hp + 1);
       }
       const px = p ? p.x + p.w / 2 : 320, py = p ? p.y - 20 : 200;
-      this.addFloatingText(px - 40, py, `🎉 LEVEL UP! Lv ${this.level}`, '#fde047');
+      this.addFloatingText(px - 40, py, `✦ LEVEL UP! Lv ${this.level}`, '#fde047');
       sfx.play('win');
     }
     if (leveled) this.screenFlash('#fde047', 8);
@@ -5417,13 +5572,13 @@ class ActionGame {
     const isLast = this.stageIndex === STAGES.length - 1;
     if (isLast) this.lastTotalScore = this.totalScore();
     // クリア報酬の表示文(ランク計算は報酬の回復より先に行うので、HPランクは回復前のHPで決まる)
-    const rewardLine = `🎁 クリア報酬：<b style="color:#4ade80">HP全回復</b> ＋ EXP<b style="color:#7dd3fc">+50</b>`;
+    const rewardLine = `${gicon('spark', '#fde047')} クリア報酬：<b style="color:#4ade80">HP全回復</b> ＋ EXP<b style="color:#7dd3fc">+50</b>`;
     let finalDesc = '';
     if (isLast) {
       const r = this.calcFinalRank();
       const hs = this.saveHighScore(r.rank, this.totalScore());
       const bestLine = hs.isRecord
-        ? `<b style="color:#fde047">🎉 NEW RECORD!</b>`
+        ? `<b style="color:#fde047">${gicon('spark', '#fde047')} NEW RECORD!</b>`
         : `ハイスコア: <b>${hs.prev ? hs.prev.score : this.totalScore()} pts</b>`;
       const stageLines = this.stageScores.map((s, i) => `STAGE ${i + 1}: ${s} pts`).join('<br>');
       finalDesc =
@@ -5442,7 +5597,7 @@ class ActionGame {
     this.gainExp(50);
     this.renderFormBar();
     this.updateHUD(true);
-      document.getElementById('overlayTitle').textContent = isLast ? '🎉 ALL STAGES CLEAR!' : '✨ STAGE CLEAR!';
+      document.getElementById('overlayTitle').textContent = isLast ? '✦ ALL STAGES CLEAR!' : '✦ STAGE CLEAR!';
     document.getElementById('overlayDesc').innerHTML = isLast
       ? finalDesc
       : `${STAGES[this.stageIndex].name} をクリアしました！<br>このステージのスコア: <b style="color:#fde047">${this.score} pts</b>（合計: ${this.totalScore()} pts）<br>${rewardLine}`;
@@ -5971,11 +6126,11 @@ class ActionGame {
           ctx.moveTo(x + 6, y + 6); ctx.lineTo(x + 16, y + 18); ctx.lineTo(x + 26, y + 10);
           ctx.moveTo(x + 16, y + 18); ctx.lineTo(x + 10, y + 27);
           ctx.stroke(); ctx.lineWidth = 1;
-          if (r === 8 || r === 2) { ctx.font = '14px "DotGothic16", "Shippori Mincho", sans-serif'; ctx.fillText('🔥', x + 7, y + 21); }
+          if (r === 8 || r === 2) { ctx.font = '14px "DotGothic16", "Shippori Mincho", sans-serif'; drawSpiritIcon(ctx, 1, x + 16, y + 16, 17); }
         } else if (ch === 'G') {
           ctx.fillStyle = 'rgba(16, 185, 129, 0.25)'; ctx.fillRect(x + 6, y, T - 12, T);
           ctx.fillStyle = '#34d399'; ctx.fillRect(x + 13, y, 6, T);
-          if (r === 8 || r === 2) { ctx.font = '14px "DotGothic16", "Shippori Mincho", sans-serif'; ctx.fillText('🍀', x + 7, y + 21); }
+          if (r === 8 || r === 2) { ctx.font = '14px "DotGothic16", "Shippori Mincho", sans-serif'; drawSpiritIcon(ctx, 3, x + 16, y + 16, 17); }
         } else if (ch === 'Y') {
           ctx.fillStyle = '#713f12'; ctx.fillRect(x + 4, y, T - 8, T);
           ctx.fillStyle = '#facc15';
@@ -5984,7 +6139,7 @@ class ActionGame {
           ctx.fillStyle = 'rgba(192, 132, 252, 0.25)'; ctx.fillRect(x + 6, y, T - 12, T);
           ctx.strokeStyle = '#c084fc'; ctx.setLineDash([4, 4]);
           ctx.strokeRect(x + 8, y + 1, T - 16, T - 2); ctx.setLineDash([]);
-          if (r === 8 || r === 2) { ctx.font = '14px "DotGothic16", "Shippori Mincho", sans-serif'; ctx.fillText('🌀', x + 7, y + 21); }
+          if (r === 8 || r === 2) { ctx.font = '14px "DotGothic16", "Shippori Mincho", sans-serif'; drawGameIcon(ctx, 'swirl', x + 16, y + 16, 17, '#c084fc'); }
         } else if (ch === 'M') {
           ctx.fillStyle = 'rgba(249, 115, 22, 0.28)'; ctx.fillRect(x + 4, y, T - 8, T);
           ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 2;
@@ -6001,7 +6156,7 @@ class ActionGame {
             ctx.strokeStyle = '#fb923c';
             ctx.strokeRect(x + 1, y - 2, T - 2, 32);
             ctx.font = '12px "DotGothic16", "Shippori Mincho", sans-serif';
-            ctx.fillText('⚔️', x + 8, y + 12);
+            drawGameIcon(ctx, 'sword', x + 16, y + 6, 15, '#fb923c');
             ctx.fillStyle = '#fde047';
             ctx.font = 'bold 11px "DotGothic16", "Shippori Mincho", sans-serif';
             ctx.fillText(`残${rem}`, x + 6, y + 26);
@@ -6035,7 +6190,7 @@ class ActionGame {
       ctx.font = 'bold 14px "DotGothic16", "Shippori Mincho", sans-serif';
       ctx.fillText('▲', bs.x + 9, bs.y - 4 + arrowBob);
       ctx.font = '14px "DotGothic16", "Shippori Mincho", sans-serif';
-      ctx.fillText('💧', bs.x + 7, bs.y + 18);
+      drawSpiritIcon(ctx, 2, bs.x + 16, bs.y + 12, 16);
     });
 
     // Secret Route Signs
@@ -6047,7 +6202,8 @@ class ActionGame {
       ctx.stroke();
       ctx.fillStyle = '#e0f2fe';
       ctx.font = 'bold 10px "DotGothic16", "Shippori Mincho", sans-serif';
-      ctx.fillText('✨秘密', ss.x - 16, ss.y + 4);
+      drawGameIcon(ctx, 'spark', ss.x - 14, ss.y, 12, '#fde047');
+      ctx.fillText('秘密', ss.x - 6, ss.y + 4);
     });
 
     this.targets.forEach(t => {
@@ -6061,7 +6217,7 @@ class ActionGame {
       ctx.fillStyle = cl.active ? '#854d0e' : '#facc15';
       ctx.fillRect(cl.x - 8, cl.y - 10, 16, 22);
       ctx.fillStyle = '#fff'; ctx.font = '13px "DotGothic16", "Shippori Mincho", sans-serif';
-      ctx.fillText('⚡', cl.x - 7, cl.y + 6);
+      drawSpiritIcon(ctx, 4, cl.x, cl.y + 1, 15);
     });
 
     this.checkpoints.forEach(cp => {
@@ -6100,8 +6256,7 @@ class ActionGame {
     // Heart Pickups
     this.hearts.forEach(ht => {
       if (ht.taken) return;
-      ctx.font = '16px "DotGothic16", "Shippori Mincho", sans-serif';
-      ctx.fillText('💖', ht.x - 8, ht.y + 5 + bob);
+      drawGameIcon(ctx, 'heart', ht.x, ht.y + bob, 19, '#f472b6');
     });
 
     this.afterimages.forEach(a => {
@@ -6147,7 +6302,7 @@ class ActionGame {
         if (en.charging > 0) {
           ctx.font = 'bold 12px "DotGothic16", "Shippori Mincho", sans-serif';
           ctx.fillStyle = '#7dd3fc';
-          ctx.fillText('❄️', en.x + 8, en.y - 18);
+          drawGameIcon(ctx, 'snow', en.x + 13, en.y - 24, 15, '#7dd3fc');
         }
       } else if (en.type === 'boss') {
         // カラーシフト・ボス: 体の色が今のバリア色。金の王冠・HPバー・弱点ラベル付き
@@ -6171,18 +6326,20 @@ class ActionGame {
         ctx.fillRect(en.x + 1, en.y - 13, (en.w - 2) * (en.hp / en.maxHp), 4);
         ctx.font = 'bold 11px "DotGothic16", "Shippori Mincho", sans-serif';
         ctx.fillStyle = '#fff';
-        ctx.fillText(`🛡${bInfo.icon}${bInfo.name}バリア`, en.x - 12, en.y - 30);
+        drawGameIcon(ctx, 'shield', en.x - 4, en.y - 34, 14, bInfo.color);
+        ctx.fillText(`${bInfo.icon}${bInfo.name}バリア`, en.x + 4, en.y - 30);
         ctx.font = 'bold 10px "DotGothic16", "Shippori Mincho", sans-serif';
         ctx.fillStyle = '#cbd5e1';
         ctx.fillText(`次: ${nInfo.icon}${nInfo.name}`, en.x - 12, en.y - 42);
         if (en.stunTimer > 0) {
           ctx.font = 'bold 13px "DotGothic16", "Shippori Mincho", sans-serif';
-          ctx.fillText('💫', en.x + 14, en.y - 68);
+          drawGameIcon(ctx, 'spark', en.x + 22, en.y - 74, 16, '#fde047');
         }
         if (en.charging > 0) {
           ctx.font = 'bold 11px "DotGothic16", "Shippori Mincho", sans-serif';
           ctx.fillStyle = '#7dd3fc';
-          ctx.fillText('❄️氷結溜め中！', en.x - 12, en.y - 56);
+          drawGameIcon(ctx, 'snow', en.x - 4, en.y - 60, 14, '#7dd3fc');
+          ctx.fillText('氷結溜め中！', en.x + 4, en.y - 56);
         }
       }
     });
