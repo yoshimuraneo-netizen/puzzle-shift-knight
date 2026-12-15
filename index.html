@@ -3564,7 +3564,14 @@ class ActionGame {
       this.startFromTitle();
     };
     document.getElementById('titleExitBtn').onclick = () => {
-      document.getElementById('titleDesc').innerHTML = '遊んでくれてありがとう！ブラウザのタブを閉じて終了してね。';
+      sfx.init();
+      // EXITでブラウザ(タブ)を閉じる。スクリプトで開いたタブ以外は
+      // ブラウザ側の制限で閉じられないことがあるため、閉じられなかった
+      // 場合に備えてお礼の文も出しておく。
+      window.close();
+      document.getElementById('titleDesc').innerHTML =
+        '<div class="title-tagline">遊んでくれてありがとう！</div>' +
+        '<div class="title-keys"><span>タブを閉じて終了してね</span></div>';
     };
     document.getElementById('overlayBtnTitle').onclick = () => {
       sfx.init();
