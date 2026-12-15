@@ -5444,24 +5444,74 @@ class ActionGame {
     document.getElementById('overlayBanner').classList.remove('hidden');
   }
 
-  // 精霊の祠の背景: 前景より暗いシルエットの柱・アーチを2層パララックスで置き、
-  // 空と漂う粒をステージの精霊色に染める。魔法陣の月は薄く小さく残し、
-  // 前景と魔法陣の玉の読みやすさ優先で
-  // 背景は一段暗く・低彩度に抑える。
+  // 精霊の祠の背景: 石壁の素材(石積み・ひび・苔)、ステンドグラスの窓と
+  // 光の柱、旗・石像・火鉢、柱の陰影と縁の光、床の石板と光だまりまで
+  // 重ねて神殿の景色にする。色はステージの精霊色に染め、前景と魔法陣の
+  // 玉が読めるよう背景は一段暗く・低彩度に抑える。
   drawStageBackground(ctx, W, H) {
     const palettes = [
-      { sky: ['#160b12', '#2a1016'], glow: 'rgba(255,77,90,', accent: '#ff7a5c', accent2: '#ffb347', far: '#241019', near: '#170a10', motes: ['#ff7a5c', '#ffb347', '#ff4d5a'] },
-      { sky: ['#08131f', '#0d2438'], glow: 'rgba(56,189,248,', accent: '#38bdf8', accent2: '#ff7a5c', far: '#0e1d2e', near: '#081320', motes: ['#7dd3fc', '#38bdf8', '#bae6fd'] },
-      { sky: ['#0a1710', '#12301e'], glow: 'rgba(74,222,128,', accent: '#4ade80', accent2: '#fde68a', far: '#122619', near: '#0a1a10', motes: ['#86efac', '#4ade80', '#fde68a'] },
-      { sky: ['#140b24', '#241238'], glow: 'rgba(192,132,252,', accent: '#c084fc', accent2: '#facc15', far: '#1d1233', near: '#120a22', motes: ['#c084fc', '#facc15', '#e9d5ff'] }
+      { sky: ['#160b12', '#2a1016'], glow: 'rgba(255,77,90,', accent: '#ff7a5c', accent2: '#ffb347', far: '#2b1420', near: '#1d0e16', stone: '#3a2230', motes: ['#ff7a5c', '#ffb347', '#ff4d5a'] },
+      { sky: ['#08131f', '#0d2438'], glow: 'rgba(56,189,248,', accent: '#38bdf8', accent2: '#ff7a5c', far: '#12263c', near: '#0b1a2c', stone: '#1d3550', motes: ['#7dd3fc', '#38bdf8', '#bae6fd'] },
+      { sky: ['#0a1710', '#12301e'], glow: 'rgba(74,222,128,', accent: '#4ade80', accent2: '#fde68a', far: '#173322', near: '#0e2417', stone: '#22452f', motes: ['#86efac', '#4ade80', '#fde68a'] },
+      { sky: ['#140b24', '#241238'], glow: 'rgba(192,132,252,', accent: '#c084fc', accent2: '#facc15', far: '#241640', near: '#170e2e', stone: '#35245c', motes: ['#c084fc', '#facc15', '#e9d5ff'] }
     ];
     const pal = palettes[Math.min(this.stageIndex, palettes.length - 1)];
+    // 決定的な疑似乱数(フレームごとに模様が変わらない)
+    const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
     bgGrad.addColorStop(0, pal.sky[0]);
-    bgGrad.addColorStop(1, pal.sky[1]);
+    bgGrad.addColorStop(0.55, pal.sky[1]);
+    bgGrad.addColorStop(1, pal.sky[0]);
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
+
+    // ---- 奥の石壁: 石積みの目地・色むら・ひび・苔(素材の層) ----
+    {
+      const rowH = 26, blockW = 74;
+      const offX = -((this.cameraX * 0.06) % blockW);
+      for (let r = 0; r * rowH < H; r++) {
+        const y = r * rowH;
+        const shift = (r % 2) * blockW / 2;
+        for (let x = offX - blockW + shift; x < W + blockW; x += blockW) {
+          const idx = Math.round((x - offX) / blockW) + r * 31;
+          const v = hash(idx);
+          if (v > 0.55) { // 色むらのある石
+            ctx.globalAlpha = 0.05 + v * 0.07;
+            ctx.fillStyle = v > 0.8 ? pal.stone : '#000000';
+            ctx.fillRect(x + 1, y + 1, blockW - 2, rowH - 2);
+          }
+          if (v < 0.09) { // 苔むした石
+            ctx.globalAlpha = 0.10;
+            ctx.fillStyle = '#2f5d3a';
+            ctx.beginPath(); ctx.ellipse(x + blockW * hash(idx + 7), y + rowH * 0.7, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 0.16;
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, y, W, 1);
+      }
+      // 縦目地
+      ctx.globalAlpha = 0.12;
+      for (let r = 0; r * rowH < H; r++) {
+        const shift = (r % 2) * blockW / 2;
+        for (let x = offX + shift; x < W + blockW; x += blockW) ctx.fillRect(x, r * rowH, 1, rowH);
+      }
+      // ひび
+      ctx.globalAlpha = 0.28;
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 7; i++) {
+        const bx = ((i * 173 - this.cameraX * 0.06) % (W + 120) + W + 120) % (W + 120) - 60;
+        const by = hash(i * 13 + 4) * H * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        let px = bx, py = by;
+        for (let k = 0; k < 5; k++) { px += (hash(i * 7 + k) - 0.5) * 22; py += 14 + hash(i + k) * 12; ctx.lineTo(px, py); }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
 
     // 星(控えめ)
     for (let i = 0; i < 36; i++) {
@@ -5472,6 +5522,81 @@ class ActionGame {
       ctx.fillRect(sx < 0 ? sx + W : sx, sy, 2, 2);
     }
     ctx.globalAlpha = 1;
+
+    // ---- ステンドグラスの窓と光の柱(光の層・奥) ----
+    {
+      const spacing = 352;
+      const off = -((this.cameraX * 0.12) % spacing);
+      for (let x = off - spacing; x < W + spacing; x += spacing) {
+        const wx = x + spacing * 0.5, wy = 34, ww = 74, wh = 196;
+        // 窓の光の暈
+        const halo = ctx.createRadialGradient(wx, wy + wh / 2, 0, wx, wy + wh / 2, 150);
+        halo.addColorStop(0, pal.glow + '0.16)');
+        halo.addColorStop(1, pal.glow + '0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(wx - 150, wy - 60, 300, wh + 160);
+        // 尖頭アーチの窓
+        const archPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(wx - ww / 2, wy + wh);
+          ctx.lineTo(wx - ww / 2, wy + ww * 0.55);
+          ctx.quadraticCurveTo(wx - ww / 2, wy + 6, wx, wy);
+          ctx.quadraticCurveTo(wx + ww / 2, wy + 6, wx + ww / 2, wy + ww * 0.55);
+          ctx.lineTo(wx + ww / 2, wy + wh);
+          ctx.closePath();
+        };
+        const glass = ctx.createLinearGradient(0, wy, 0, wy + wh);
+        glass.addColorStop(0, pal.accent2);
+        glass.addColorStop(0.55, pal.accent);
+        glass.addColorStop(1, pal.sky[1]);
+        ctx.save();
+        archPath();
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = glass;
+        ctx.fill();
+        ctx.clip();
+        // ガラスの格子(菱形)と色むら
+        ctx.globalAlpha = 0.35;
+        ctx.strokeStyle = '#0b0f18';
+        ctx.lineWidth = 2;
+        for (let d = -wh; d < ww + wh; d += 18) {
+          ctx.beginPath(); ctx.moveTo(wx - ww / 2 + d, wy); ctx.lineTo(wx - ww / 2 + d + wh * 0.5, wy + wh); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(wx - ww / 2 + d, wy); ctx.lineTo(wx - ww / 2 + d - wh * 0.5, wy + wh); ctx.stroke();
+        }
+        // 中央の精霊紋(円と菱形)
+        ctx.globalAlpha = 0.55;
+        ctx.strokeStyle = '#fff7e0';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(wx, wy + 74, 21, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(wx, wy + 58); ctx.lineTo(wx + 13, wy + 74); ctx.lineTo(wx, wy + 90); ctx.lineTo(wx - 13, wy + 74);
+        ctx.closePath(); ctx.stroke();
+        ctx.restore();
+        // 窓枠
+        archPath();
+        ctx.globalAlpha = 0.9;
+        ctx.strokeStyle = pal.stone;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        // 光の柱(斜めに差し込む・ゆっくり明滅)
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const sway = Math.sin(this.fxTime * 0.008 + x * 0.01) * 8;
+        const shaft = ctx.createLinearGradient(0, wy, 0, H);
+        shaft.addColorStop(0, pal.glow + '0.13)');
+        shaft.addColorStop(1, pal.glow + '0)');
+        ctx.fillStyle = shaft;
+        ctx.beginPath();
+        ctx.moveTo(wx - ww * 0.42, wy + 30);
+        ctx.lineTo(wx + ww * 0.42, wy + 30);
+        ctx.lineTo(wx + ww * 0.42 + 96 + sway, H);
+        ctx.lineTo(wx - ww * 0.42 + 96 + sway, H);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
 
     // 魔法陣の月(視線の中心。薄く小さく)
     {
@@ -5492,7 +5617,6 @@ class ActionGame {
       [R, R * 0.86, R * 0.58].forEach(r => {
         ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
       });
-      // 目盛り(ゆっくり回転)
       ctx.save();
       ctx.rotate(this.fxTime * 0.0016);
       for (let i = 0; i < 24; i++) {
@@ -5504,7 +5628,6 @@ class ActionGame {
         ctx.stroke();
       }
       ctx.restore();
-      // 五芒星(逆回転)
       ctx.save();
       ctx.rotate(-this.fxTime * 0.0011);
       ctx.strokeStyle = pal.accent2;
@@ -5521,34 +5644,216 @@ class ActionGame {
       ctx.globalAlpha = 1;
     }
 
-    // 柱とアーチのシルエット(遠景・近景の2層パララックス)
+    // 柱とアーチ(素材付き: 陰影グラデ・溝・目地・縁の光・苔)
     const drawShrineLayer = (factor, spacing, colW, color, alpha, seed) => {
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = color;
       const off = -((this.cameraX * factor) % spacing);
       for (let x = off - spacing; x < W + spacing; x += spacing) {
         const idx = Math.round((x - off) / spacing) + seed;
         const hgt = H * (0.52 + 0.16 * (0.5 + 0.5 * Math.sin(idx * 2.39)));
         const top = H - hgt;
-        // 柱
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        // 柱身: 横グラデで丸みと素材感
+        const grad = ctx.createLinearGradient(x, 0, x + colW, 0);
+        grad.addColorStop(0, '#000000');
+        grad.addColorStop(0.28, color);
+        grad.addColorStop(0.72, pal.stone);
+        grad.addColorStop(1, '#000000');
+        ctx.fillStyle = grad;
         ctx.fillRect(x, top, colW, hgt);
+        // 縦溝(フルーティング)
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.fillStyle = '#000000';
+        for (let fx = x + 6; fx < x + colW - 3; fx += 8) ctx.fillRect(fx, top + 12, 2, hgt - 38);
+        // 石の横目地
+        ctx.globalAlpha = alpha * 0.3;
+        for (let jy = top + 30; jy < H - 30; jy += 34) ctx.fillRect(x, jy, colW, 1);
         // 柱頭と土台
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = color;
         ctx.fillRect(x - 5, top, colW + 10, 10);
         ctx.fillRect(x - 5, H - 26, colW + 10, 26);
-        // 次の柱へ渡すアーチ梁
+        ctx.fillStyle = pal.stone;
+        ctx.fillRect(x - 5, top, colW + 10, 3);
+        ctx.fillRect(x - 5, H - 26, colW + 10, 3);
+        // 次の柱へ渡すアーチ梁と曲線
+        ctx.fillStyle = color;
         ctx.fillRect(x, top - 14, spacing, 12);
-        // アーチの曲線(梁の下の半円を空色で抜く代わりに細い縁を描く)
         ctx.strokeStyle = color;
         ctx.lineWidth = 7;
         ctx.beginPath();
         ctx.arc(x + spacing / 2, top + spacing * 0.18, spacing * 0.34, Math.PI, 0);
         ctx.stroke();
+        // アーチ内側の縁の光
+        ctx.globalAlpha = alpha * 0.4;
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(x + spacing / 2, top + spacing * 0.18, spacing * 0.34 - 5, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.stroke();
+        // 柱の右縁に差す光
+        ctx.globalAlpha = alpha * 0.35;
+        ctx.fillStyle = pal.accent;
+        ctx.fillRect(x + colW - 2, top + 10, 2, hgt - 36);
+        // 根元の苔
+        ctx.globalAlpha = alpha * 0.5;
+        ctx.fillStyle = '#2f5d3a';
+        ctx.beginPath(); ctx.ellipse(x + colW * hash(idx * 3), H - 24, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
-      ctx.restore();
     };
     drawShrineLayer(0.16, 176, 30, pal.far, 0.85, 3);
+
+    // ---- 旗・石像・火鉢(中景の景色) ----
+    {
+      const spacing = 272;
+      const off = -((this.cameraX * 0.24) % spacing);
+      for (let x = off - spacing; x < W + spacing; x += spacing) {
+        const idx = Math.round((x - off) / spacing);
+        const cx = x + spacing * 0.5;
+        if (idx % 2 === 0) {
+          // 垂れ旗(ゆっくり揺れる・精霊紋入り)
+          const sway = Math.sin(this.fxTime * 0.03 + idx * 2.1) * 4;
+          const bw = 44, bh = 104, by = 46;
+          ctx.save();
+          ctx.globalAlpha = 0.82;
+          const cloth = ctx.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
+          cloth.addColorStop(0, pal.sky[0]);
+          cloth.addColorStop(0.5, pal.stone);
+          cloth.addColorStop(1, pal.sky[0]);
+          ctx.fillStyle = cloth;
+          ctx.beginPath();
+          ctx.moveTo(cx - bw / 2, by);
+          ctx.lineTo(cx + bw / 2, by);
+          ctx.lineTo(cx + bw / 2 + sway, by + bh);
+          ctx.lineTo(cx + sway, by + bh - 18);
+          ctx.lineTo(cx - bw / 2 + sway, by + bh);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = pal.accent;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + sway * 0.4, by + 40, 12, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(cx + sway * 0.4, by + 30); ctx.lineTo(cx + 8 + sway * 0.4, by + 40);
+          ctx.lineTo(cx + sway * 0.4, by + 50); ctx.lineTo(cx - 8 + sway * 0.4, by + 40);
+          ctx.closePath(); ctx.stroke();
+          ctx.restore();
+        } else {
+          // ローブの石像(台座つきシルエット)
+          const baseY = H - 30;
+          ctx.save();
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = pal.far;
+          ctx.fillRect(cx - 26, baseY - 16, 52, 16);
+          ctx.fillStyle = pal.stone;
+          ctx.fillRect(cx - 26, baseY - 16, 52, 3);
+          const robe = ctx.createLinearGradient(cx - 20, 0, cx + 20, 0);
+          robe.addColorStop(0, '#000000');
+          robe.addColorStop(0.5, pal.far);
+          robe.addColorStop(1, pal.stone);
+          ctx.fillStyle = robe;
+          ctx.beginPath();
+          ctx.moveTo(cx - 19, baseY - 16);
+          ctx.quadraticCurveTo(cx - 15, baseY - 92, cx - 8, baseY - 112);
+          ctx.quadraticCurveTo(cx, baseY - 126, cx + 8, baseY - 112);
+          ctx.quadraticCurveTo(cx + 15, baseY - 92, cx + 19, baseY - 16);
+          ctx.closePath();
+          ctx.fill();
+          // フードの影と目の光
+          ctx.fillStyle = '#000000';
+          ctx.globalAlpha = 0.65;
+          ctx.beginPath(); ctx.ellipse(cx, baseY - 108, 8, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.globalAlpha = 0.8;
+          ctx.fillStyle = pal.accent;
+          ctx.fillRect(cx - 5, baseY - 110, 3, 2);
+          ctx.fillRect(cx + 2, baseY - 110, 3, 2);
+          // 抱えた宝玉の光
+          const orb = ctx.createRadialGradient(cx, baseY - 72, 0, cx, baseY - 72, 26);
+          orb.addColorStop(0, pal.glow + '0.5)');
+          orb.addColorStop(1, pal.glow + '0)');
+          ctx.fillStyle = orb;
+          ctx.fillRect(cx - 26, baseY - 98, 52, 52);
+          ctx.fillStyle = pal.accent2;
+          ctx.beginPath(); ctx.arc(cx, baseY - 72, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        // 火鉢(柱の根元で揺れる炎と光)
+        const bx = x + 18, by = H - 34;
+        const flick = 0.85 + 0.3 * Math.sin(this.fxTime * 0.35 + idx * 5.3) * Math.sin(this.fxTime * 0.13 + idx);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fireGlow = ctx.createRadialGradient(bx, by - 12, 0, bx, by - 12, 64 * flick);
+        fireGlow.addColorStop(0, pal.glow + '0.34)');
+        fireGlow.addColorStop(1, pal.glow + '0)');
+        ctx.fillStyle = fireGlow;
+        ctx.fillRect(bx - 70, by - 82, 140, 140);
+        ctx.restore();
+        ctx.save();
+        ctx.globalAlpha = 0.95;
+        ctx.fillStyle = pal.near;
+        ctx.beginPath();
+        ctx.moveTo(bx - 13, by); ctx.lineTo(bx + 13, by); ctx.lineTo(bx + 7, by + 12); ctx.lineTo(bx - 7, by + 12);
+        ctx.closePath(); ctx.fill();
+        ctx.fillRect(bx - 2, by + 12, 4, 14);
+        // 炎
+        const fh = 20 * flick;
+        const flame = ctx.createLinearGradient(0, by - fh, 0, by);
+        flame.addColorStop(0, '#fff7e0');
+        flame.addColorStop(0.45, pal.accent2);
+        flame.addColorStop(1, pal.accent);
+        ctx.fillStyle = flame;
+        ctx.beginPath();
+        ctx.moveTo(bx - 7, by);
+        ctx.quadraticCurveTo(bx - 8, by - fh * 0.6, bx + Math.sin(this.fxTime * 0.3 + idx) * 3, by - fh);
+        ctx.quadraticCurveTo(bx + 8, by - fh * 0.6, bx + 7, by);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
     drawShrineLayer(0.34, 272, 40, pal.near, 0.95, 11);
+
+    // ---- 床の石板と光だまり ----
+    {
+      const floorY = H - 52;
+      const grad = ctx.createLinearGradient(0, floorY, 0, H);
+      grad.addColorStop(0, pal.stone);
+      grad.addColorStop(1, '#000000');
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, floorY, W, H - floorY);
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = pal.accent;
+      ctx.fillRect(0, floorY, W, 1);
+      // 石板の目地(奥行き)
+      ctx.globalAlpha = 0.3;
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1;
+      const slabOff = -((this.cameraX * 0.45) % 92);
+      for (let x = slabOff - 92; x < W + 92; x += 92) {
+        ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 26, floorY); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(0, floorY + 18); ctx.lineTo(W, floorY + 18); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, floorY + 36); ctx.lineTo(W, floorY + 36); ctx.stroke();
+      ctx.globalAlpha = 1;
+      // 窓明かりの光だまり
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const spacing = 352;
+      const off = -((this.cameraX * 0.12) % spacing);
+      for (let x = off - spacing; x < W + spacing; x += spacing) {
+        const px = x + spacing * 0.5 + 92;
+        const pool = ctx.createRadialGradient(px, H - 26, 0, px, H - 26, 120);
+        pool.addColorStop(0, pal.glow + '0.13)');
+        pool.addColorStop(1, pal.glow + '0)');
+        ctx.fillStyle = pool;
+        ctx.beginPath(); ctx.ellipse(px, H - 26, 120, 26, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // 地面付近の霧(ゆっくり流れる)
     for (let i = 0; i < 4; i++) {
@@ -5576,6 +5881,50 @@ class ActionGame {
       ctx.fillStyle = pal.motes[i % pal.motes.length];
       ctx.beginPath(); ctx.arc(mo.x, mo.y, mo.r, 0, Math.PI * 2); ctx.fill();
     });
+    ctx.globalAlpha = 1;
+  }
+
+  // 前景の光の層: 上から差す光・光の中の塵・周辺減光。
+  // 世界の上に薄く重ねて空気感を出す(読みやすさ優先で弱め)。
+  drawLightOverlay(ctx, W, H) {
+    const palettes = [
+      { glow: 'rgba(255,77,90,', accent: '#ff7a5c' },
+      { glow: 'rgba(56,189,248,', accent: '#38bdf8' },
+      { glow: 'rgba(74,222,128,', accent: '#4ade80' },
+      { glow: 'rgba(192,132,252,', accent: '#c084fc' }
+    ];
+    const pal = palettes[Math.min(this.stageIndex, palettes.length - 1)];
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) {
+      const bx = W * (0.22 + i * 0.3) + Math.sin(this.fxTime * 0.006 + i * 2.2) * 14 - (this.cameraX * 0.05 % 60);
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, pal.glow + '0.07)');
+      grad.addColorStop(1, pal.glow + '0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(bx - 34, 0);
+      ctx.lineTo(bx + 34, 0);
+      ctx.lineTo(bx + 118, H);
+      ctx.lineTo(bx + 30, H);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // 光の中の塵
+    for (let i = 0; i < 22; i++) {
+      const dx = ((i * 89 + this.fxTime * 0.14) % W + W) % W;
+      const dy = (i * 67 + Math.sin(this.fxTime * 0.02 + i) * 8) % H;
+      ctx.globalAlpha = 0.10 + 0.10 * (0.5 + 0.5 * Math.sin(this.fxTime * 0.09 + i * 2.4));
+      ctx.fillStyle = '#fff7e0';
+      ctx.fillRect(dx, dy, 2, 2);
+    }
+    ctx.restore();
+    // 周辺減光(視線を中央へ)
+    const vig = ctx.createRadialGradient(W / 2, H * 0.46, H * 0.42, W / 2, H * 0.5, H * 0.98);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
   }
 
@@ -5860,6 +6209,8 @@ class ActionGame {
     });
 
     ctx.restore();
+
+    this.drawLightOverlay(ctx, W, H);
 
     // 画面フラッシュ(金・紫・赤などの一瞬の光)
     if (this.flashLife > 0) {
