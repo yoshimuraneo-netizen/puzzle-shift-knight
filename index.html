@@ -30,7 +30,7 @@
   .f-icon .gicon { width: 1.5em; height: 1.5em; }
   .brand, .title-scene h1 { font-family: 'Cinzel', 'Shippori Mincho', serif; letter-spacing: 0.06em; }
   /* ゲーム用フォント: HUD・ボタン・スロット・魔導書・結果表示など遊ぶ画面の文字 */
-  .hud-bar, .tutorial-bar, .form-bar, .btn-sm, .btn-primary, .btn-secondary,
+  .hud-bar, .form-bar, .btn-sm, .btn-primary, .btn-secondary,
   .touch-btn, .match-toast, .grimoire-shape, .puzzle-info h3, .overlay-banner h2 {
     font-family: var(--font-game);
   }
@@ -157,7 +157,7 @@
     box-shadow: 0 10px 30px rgba(0,0,0,0.35);
   }
   /* ゲーム画面以外のバーは縮めず、キャンバス側で高さを調整する */
-  .hud-bar, .tutorial-bar, .form-bar, .touch-row { flex: 0 0 auto; }
+  .hud-bar, .form-bar, .touch-row { flex: 0 0 auto; }
   .hud-bar {
     display: flex;
     align-items: center;
@@ -175,13 +175,6 @@
     gap: 10px;
     flex-wrap: wrap;
   }
-  .tutorial-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    background: #12233d; border: 1px solid #38bdf8; border-radius: 8px;
-    padding: 5px 10px; font-size: 0.8rem; font-weight: 700; color: #e0f2fe;
-  }
-  .tutorial-bar.hidden { display: none; }
-  .tutorial-bar .tut-step { color: #7dd3fc; white-space: nowrap; }
   .form-slot.locked { opacity: 0.55; }
   .hearts { color: #ff4d5a; font-size: 1.05rem; letter-spacing: 2px; }
   .stat-pill { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
@@ -891,12 +884,6 @@
         <div class="form-badge" id="hudFormBadge"><svg class="gicon" data-icon="normal" viewBox="0 0 24 24" fill="#94a3b8" color="#94a3b8" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.2"/></svg> ノーマル</div>
         <button class="menu-toggle" id="btnMenu" title="メニュー(ステージ表示・リトライ・SE・操作説明・図鑑)" aria-label="メニューを開く" aria-expanded="false" aria-controls="playHeader">☰</button>
       </div>
-    </div>
-
-    <div class="tutorial-bar hidden" id="tutorialBar">
-      <span id="tutorialText"></span>
-      <span class="tut-step" id="tutorialStep"></span>
-      <button class="btn-sm" onclick="game.skipTutorial(); this.blur()">スキップ</button>
     </div>
 
     <div class="canvas-wrap" id="canvasWrap">
@@ -3436,6 +3423,7 @@ class ActionGame {
       if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = true;
       if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = true;
       if (e.code === 'Escape') this.toggleMenu(false);
+      if (e.code === 'Enter' && this.tutorial.active) this.skipTutorial();
       // E/Tab=魔導書の開閉トグル(押しっぱなしの繰り返しでは切り替えない)
       if (this.running && !e.repeat && (e.code === 'KeyE' || e.code === 'Tab')) {
         this.toggleGrimoire();
@@ -3504,6 +3492,17 @@ class ActionGame {
       if (this.stageIndex === 0) this.startTutorial();
     };
 
+    // クエストバナーをクリックしてもチュートリアルをスキップできる
+    this.canvas.addEventListener('click', (e) => {
+      if (!this.tutorial.active || !this.tutorialBannerRect) return;
+      const rect = this.canvas.getBoundingClientRect ? this.canvas.getBoundingClientRect() : null;
+      if (!rect || !rect.width) return;
+      const x = (e.clientX - rect.left) * (this.canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (this.canvas.height / rect.height);
+      const r = this.tutorialBannerRect;
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) this.skipTutorial();
+    });
+
     const menuBtn = document.getElementById('btnMenu');
     if (menuBtn) {
       menuBtn.onclick = () => {
@@ -3566,9 +3565,7 @@ class ActionGame {
       this.discoveredForms = {};
       this.discoveredExtra = { awaken: false, freeze: false, boss: false };
       // タイトルに戻るとチュートリアルも最初から
-      this.tutorial = { active: false, step: 0, done: false, drawBaseline: 0 };
-      const tb = document.getElementById('tutorialBar');
-      if (tb) tb.classList.add('hidden');
+      this.tutorial = { active: false, step: 0, done: false, drawBaseline: 0, shownAt: 0 };
     } else {
       // ステージ1を離れたらチュートリアルは終わり(黙って閉じる)
       if (idx !== 0) this.finishTutorial(false);
@@ -4045,23 +4042,97 @@ class ActionGame {
     this.showTutorialStep();
   }
   showTutorialStep() {
-    const bar = document.getElementById('tutorialBar');
-    const txt = document.getElementById('tutorialText');
-    const stp = document.getElementById('tutorialStep');
-    if (!bar || !txt || !stp) return;
-    if (!this.tutorial.active) { bar.classList.add('hidden'); return; }
-    txt.textContent = TUTORIAL_STEPS[this.tutorial.step];
-    stp.textContent = `${this.tutorial.step + 1} / ${TUTORIAL_STEPS.length}`;
-    bar.classList.remove('hidden');
-    this.scheduleFit();
+    // 表示はゲーム画面内のクエストバナー(drawTutorialBanner)。
+    // 手順が変わるたびに上から滑り込ませる。
+    this.tutorial.shownAt = this.fxTime;
   }
   finishTutorial(celebrate = true) {
     this.tutorial.active = false;
     this.tutorial.done = true;
-    const bar = document.getElementById('tutorialBar');
-    if (bar) bar.classList.add('hidden');
-    this.scheduleFit();
     if (celebrate && window.puzzles) puzzles.showToast('✦ チュートリアルクリア！あとは自由に進もう！', '#fde047');
+  }
+  // 試練の導き: 神殿の旗のようなクエストバナーを画面上部に描く。
+  // スキップはボタンではなく ENTER / バナークリック。
+  drawTutorialBanner(ctx, W, H) {
+    if (!this.tutorial.active) { this.tutorialBannerRect = null; return; }
+    const step = this.tutorial.step;
+    const bw = Math.min(560, W - 72), bh = 56;
+    const bx = (W - bw) / 2;
+    const age = Math.max(0, this.fxTime - (this.tutorial.shownAt || 0));
+    const t = Math.min(1, age / 18);
+    const ease = 1 - Math.pow(1 - t, 3);
+    const by = -bh - 8 + (12 + bh + 8) * ease;
+    this.tutorialBannerRect = { x: bx, y: by, w: bw, h: bh };
+    ctx.save();
+    // 影
+    ctx.globalAlpha = 0.45 * ease;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(bx + 4, by + 6, bw, bh);
+    ctx.globalAlpha = ease;
+    // 旗の本体(燕尾の切り込み入り)
+    const grad = ctx.createLinearGradient(0, by, 0, by + bh);
+    grad.addColorStop(0, '#1b2a4a');
+    grad.addColorStop(0.5, '#101c33');
+    grad.addColorStop(1, '#0a1224');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx + bw, by);
+    ctx.lineTo(bx + bw - 14, by + bh / 2);
+    ctx.lineTo(bx + bw, by + bh);
+    ctx.lineTo(bx, by + bh);
+    ctx.lineTo(bx + 14, by + bh / 2);
+    ctx.closePath();
+    ctx.fill();
+    // 金の二重縁
+    ctx.strokeStyle = '#c9a86a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(201,168,106,0.45)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(bx + 22, by + 5, bw - 44, bh - 10);
+    // 四隅の菱形飾り
+    ctx.fillStyle = '#fde047';
+    [[bx + 22, by + 5], [bx + bw - 22, by + 5], [bx + 22, by + bh - 5], [bx + bw - 22, by + bh - 5]].forEach(([cx, cy]) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 4); ctx.lineTo(cx + 4, cy); ctx.lineTo(cx, cy + 4); ctx.lineTo(cx - 4, cy);
+      ctx.closePath(); ctx.fill();
+    });
+    // 左の精霊紋(炎アイコンを円で囲む)
+    ctx.strokeStyle = '#ff7a5c';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(bx + 44, by + bh / 2, 17, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,122,92,0.4)';
+    ctx.beginPath(); ctx.arc(bx + 44, by + bh / 2, 20.5, 0, Math.PI * 2); ctx.stroke();
+    drawSpiritIcon(ctx, 1, bx + 44, by + bh / 2, 24);
+    // 見出しと手順
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '11px "DotGothic16", "Shippori Mincho", sans-serif';
+    ctx.fillText('◆ 試練の導き', bx + 74, by + 19);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '15px "DotGothic16", "Shippori Mincho", sans-serif';
+    ctx.fillText(TUTORIAL_STEPS[step], bx + 74, by + 41);
+    // 右の進行菱形(◆=済み・今、◇=これから)
+    for (let i = 0; i < TUTORIAL_STEPS.length; i++) {
+      const cx = bx + bw - 92 + i * 15, cy = by + 17;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 5); ctx.lineTo(cx + 5, cy); ctx.lineTo(cx, cy + 5); ctx.lineTo(cx - 5, cy);
+      ctx.closePath();
+      if (i < step) { ctx.fillStyle = '#c9a86a'; ctx.fill(); }
+      else if (i === step) { ctx.fillStyle = '#fde047'; ctx.fill(); }
+      else { ctx.strokeStyle = 'rgba(201,168,106,0.6)'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    }
+    // スキップ案内(点滅するキー表示)
+    ctx.globalAlpha = ease * (0.55 + 0.45 * Math.sin(this.fxTime * 0.12));
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10px "DotGothic16", "Shippori Mincho", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('ENTER：スキップ', bx + bw - 30, by + bh - 8);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
   }
   skipTutorial() {
     this.finishTutorial(false);
@@ -6375,6 +6446,7 @@ class ActionGame {
     ctx.restore();
 
     this.drawLightOverlay(ctx, W, H);
+    this.drawTutorialBanner(ctx, W, H);
 
     // 画面フラッシュ(金・紫・赤などの一瞬の光)
     if (this.flashLife > 0) {
