@@ -35,17 +35,41 @@
     flex-direction: column;
   }
 
-  /* Header */
+  /* Header: プレイ中の没入を妨げないよう常時表示せず、HUDの☰ボタンで
+     開くメニューに畳む。開いたときは画面上部に重ねて表示し、
+     ゲーム画面のレイアウトは動かさない */
   header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 16px;
-    background: #10141f;
+    padding: 10px 16px;
+    background: rgba(16, 20, 31, 0.96);
     border-bottom: 1px solid var(--border);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    backdrop-filter: blur(4px);
     gap: 10px;
     flex-wrap: wrap;
   }
+  header.menu-closed { display: none; }
+  .menu-toggle {
+    background: rgba(30, 39, 56, 0.72);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 38px;
+    height: 32px;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.78;
+    transition: opacity 0.14s, background 0.14s;
+  }
+  .menu-toggle:hover { opacity: 1; background: #29354d; }
   .brand {
     display: flex;
     align-items: center;
@@ -185,7 +209,7 @@
 
   /* シーン分離: タイトルシーンとプレイ画面シーンは別々に表示する */
   .scene.hidden { display: none !important; }
-  .play-scene { flex: 1; display: flex; flex-direction: column; min-height: 100dvh; }
+  .play-scene { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 100dvh; }
   /* タイトルシーン: ドット絵の暗い回廊+騎士と5柱の精霊(文字なし背景画像を埋め込み。
      タイトル名・START・EXITはHTML側で表示する)。
      プレイ画面のUI(ヘッダー・HUD・操作説明)は一切出さず、全画面で表示する */
@@ -774,9 +798,9 @@
   <button class="btn-exit" id="titleExitBtn">EXIT</button>
 </section>
 
-<!-- プレイ画面シーン(ヘッダー・HUD・ゲーム画面・操作説明) -->
+<!-- プレイ画面シーン(HUD・ゲーム画面・操作説明。ヘッダーはメニューに畳む) -->
 <div class="scene play-scene hidden" id="playScene">
-<header>
+<header class="menu-closed" id="playHeader">
   <div class="brand">
     <span>⚡ PUZZLE SHIFT KNIGHT</span>
     <span class="badge">ステージごとに精霊解放 × Eキーで魔導書を出現</span>
@@ -804,6 +828,7 @@
       <div class="hud-group">
         <div class="form-badge" id="hudStyleBadge">⚔️ 剣士スタイル</div>
         <div class="form-badge" id="hudFormBadge">⚪ ノーマル</div>
+        <button class="menu-toggle" id="btnMenu" title="メニュー(ステージ表示・リトライ・SE)" aria-label="メニューを開く" aria-expanded="false" aria-controls="playHeader">☰</button>
       </div>
     </div>
 
@@ -3101,10 +3126,29 @@ class ActionGame {
     const play = document.getElementById('playScene');
     if (title) title.classList.toggle('hidden', name !== 'title');
     if (play) play.classList.toggle('hidden', name !== 'play');
+    this.toggleMenu(false);
     if (name === 'title') {
       // タイトルで押したキーが開始直後に残らないようにする
       this.keys = { left: false, right: false, jump: false, action: false, action2: false };
     }
+  }
+
+  // ヘッダーメニューの開閉。引数なしでトグル、true/falseで明示指定。
+  // プレイ中は畳んでおき、HUDの☰ボタンでだけ開く。
+  toggleMenu(open) {
+    const header = document.getElementById('playHeader');
+    const btn = document.getElementById('btnMenu');
+    if (!header) return false;
+    const willOpen = open === undefined ? header.classList.contains('menu-closed') : !!open;
+    header.classList.toggle('menu-closed', !willOpen);
+    if (btn) {
+      btn.textContent = willOpen ? '✕' : '☰';
+      if (btn.setAttribute) {
+        btn.setAttribute('aria-expanded', String(willOpen));
+        btn.setAttribute('aria-label', willOpen ? 'メニューを閉じる' : 'メニューを開く');
+      }
+    }
+    return willOpen;
   }
 
   // タイトルシーンのSTART: プレイ画面シーンへ切り替えてステージ1を開始する
@@ -3142,6 +3186,7 @@ class ActionGame {
       // Z=1柱目のアクション、X/K=2柱目のアクション(特定ペアは合体技)。形態切替は図形描きだけ。
       if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = true;
       if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = true;
+      if (e.code === 'Escape') this.toggleMenu(false);
       // E/Tab=魔導書の開閉トグル(押しっぱなしの繰り返しでは切り替えない)
       if (this.running && !e.repeat && (e.code === 'KeyE' || e.code === 'Tab')) {
         this.toggleGrimoire();
@@ -3210,6 +3255,21 @@ class ActionGame {
       if (this.stageIndex === 0) this.startTutorial();
     };
 
+    const menuBtn = document.getElementById('btnMenu');
+    if (menuBtn) {
+      menuBtn.onclick = () => {
+        this.toggleMenu();
+        menuBtn.blur();
+      };
+    }
+    // メニューの外側をクリックしたら畳む
+    window.addEventListener('click', (e) => {
+      const header = document.getElementById('playHeader');
+      if (!header || header.classList.contains('menu-closed')) return;
+      const t = e.target;
+      if (t && t.closest && !t.closest('#playHeader, #btnMenu')) this.toggleMenu(false);
+    });
+
     document.getElementById('titleStartBtn').onclick = () => {
       this.startFromTitle();
     };
@@ -3225,6 +3285,7 @@ class ActionGame {
 
   // リトライ: 同じステージからやり直す(スコアは0に初期化する)
   retryStage() {
+    this.toggleMenu(false);
     this.score = 0;
     this.stageScores = Array(STAGES.length).fill(0);
     this.loadStage(this.stageIndex, false);
