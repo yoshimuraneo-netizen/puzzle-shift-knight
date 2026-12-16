@@ -1384,7 +1384,7 @@ function drawSpiritIcon(ctx, formId, x, y, size) {
 
 const COLORS = [
   { id: 0, formId: 1, name: 'ブレイカー', spirit: 'フレア', icon: '△', color: '#ff4d5a', actionName: '突進＆加速', shape: '△', shapeName: '三角形' },
-  { id: 1, formId: 2, name: 'スカイ',     spirit: 'ソラ',   icon: '×', color: '#38bdf8', actionName: '上昇＆スカイダイブ', shape: '×', shapeName: '交差' },
+  { id: 1, formId: 2, name: 'スカイ',     spirit: 'ソラ',   icon: '×', color: '#38bdf8', actionName: '上昇＆ストンプ', shape: '×', shapeName: '交差' },
   { id: 2, formId: 3, name: 'シューター', spirit: 'リーフ', icon: '―', color: '#34d399', actionName: '連射レーザー', shape: '―', shapeName: '直線' },
   { id: 3, formId: 4, name: 'エレキ',     spirit: 'ボルト', icon: '□', color: '#facc15', actionName: '疾走＆放電', shape: '□', shapeName: '四角形' },
   { id: 4, formId: 5, name: 'シャドウ',   spirit: 'シェイド', icon: '☆', color: '#c084fc', actionName: '影潜り', shape: '☆', shapeName: '五芒星' }
@@ -3766,7 +3766,7 @@ class ActionGame {
       if (window.puzzles) { puzzles.resetForStage(0); puzzles.setActive(false); }
       const best = this.loadHighScore();
       // 説明は文章で並べず、図(精霊アイコン+図形)と短い言葉で見せる
-      const shortAct = { 1: '突進', 2: '上昇', 3: 'レーザー', 4: '放電', 5: '影潜り' };
+      const shortAct = { 1: '突進', 2: '上昇+落下', 3: 'レーザー', 4: '放電', 5: '影潜り' };
       const spiritChips = COLORS.map(c =>
         `<div class="title-spirit" style="border-color:${c.color}66">` +
         spiritIcon(c.formId) +
@@ -4077,7 +4077,7 @@ class ActionGame {
     const extra = this.discoveredExtra || {};
     const FORM_LINES = {
       1: `<b style="color:#ff4d5a">△ ${spiritIcon(1)} フレア(赤)</b>：赤壁破壊＋突進＆高速移動`,
-      2: `<b style="color:#38bdf8">× ${spiritIcon(2)} ソラ(青)</b>：3段跳＆大上昇、上昇中にACTで急降下攻撃`,
+      2: `<b style="color:#38bdf8">× ${spiritIcon(2)} ソラ(青)</b>：Zで大上昇、空中でもう一度Zでストンプ(急降下攻撃・着地衝撃波)。敵を踏むと跳ねる`,
       3: `<b style="color:#34d399">― ${spiritIcon(3)} リーフ(緑)</b>：的を起動＆連射レーザー`,
       4: `<b style="color:#facc15">□ ${spiritIcon(4)} ボルト(黄)</b>：電流無効・疾走＆放電バリア`,
       5: `<b style="color:#c084fc">☆ ${spiritIcon(5)} シェイド(紫)</b>：影潜りでステルス＆すり抜け`
@@ -4524,22 +4524,23 @@ class ActionGame {
       this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff4d5a', 12);
       if (p.awaken[1] > 0) this.addFloatingText(p.x - 10, p.y - 16, '✦ 覚醒突進！', '#ff4d5a');
     } else if (formId === 2) {
-      // 青・スカイ: 上昇中に再びACTを押すとスカイダイブ(急降下攻撃)。
-      // 地上や落下中は今まで通りの大上昇。
-      if (!p.onGround && p.vy < -2) {
+      // 青・ソラ: 地上でACT=大上昇。空中でもう一度ACT=ストンプ(急降下攻撃)。
+      // 上昇中でも落下中でも出せるので、タイミングは自由。
+      if (!p.onGround && p.diveTimer <= 0) {
         p.diveTimer = 50;
-        p.vy = 9.5;
-        p.vx = p.dir * 1.5;
-        p.actionCd = 24;
+        p.vy = 11;
+        p.vx = p.dir * 1.0;
+        p.actionCd = 10;
         sfx.play('dash');
-        this.addFloatingText(p.x - 10, p.y - 16, '× スカイダイブ!', '#38bdf8');
+        this.addFloatingText(p.x - 16, p.y - 16, '× ストンプ!', '#38bdf8');
         this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#38bdf8', 14);
-      } else {
+      } else if (p.onGround) {
         p.vy = -10.0;
         p.onGround = false;
         p.airSkyGrace = true;
-        p.actionCd = 24;
+        p.actionCd = 8;
         sfx.play('jump');
+        this.addFloatingText(p.x - 34, p.y - 18, '× もう一度Zでストンプ！', '#7dd3fc');
         this.spawnBurst(p.x + p.w / 2, p.y + p.h, '#38bdf8', 14);
       }
     } else if (formId === 3) {
@@ -5031,15 +5032,18 @@ class ActionGame {
       this.spawnBurst(p.x + p.w / 2, p.y + p.h, '#94a3b8', 8);
     }
 
-    // スカイダイブの着地衝撃波: 着地時に近くの敵に1ダメージ
+    // ストンプの着地衝撃波: 着地時に周囲の敵に1ダメージ
     if (p.diveTimer > 0 && p.onGround) {
       p.diveTimer = 0;
+      p.actionCd = 0;
       this.shake = 6;
       sfx.play('break');
       const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-      this.spawnBurst(cx, cy, '#38bdf8', 20);
+      this.spawnBurst(cx, cy, '#38bdf8', 24);
+      this.spawnRing(cx, p.y + p.h, '#38bdf8', 30, 5);
+      this.addFloatingText(p.x - 20, p.y - 18, '× ストンプ衝撃波！', '#38bdf8');
       this.enemies.forEach(en => {
-        if (!en.dead && Math.hypot(en.x + en.w / 2 - cx, en.y + en.h / 2 - cy) < 78) {
+        if (!en.dead && Math.hypot(en.x + en.w / 2 - cx, en.y + en.h / 2 - cy) < 90) {
           this.hitEnemy(en, 1, '#38bdf8', 2);
         }
       });
@@ -5244,10 +5248,11 @@ class ActionGame {
           const landed = this.hitEnemy(en, p.dashPower || 1, '#ff4d5a', 1);
           if (landed && !p.dashPhase) this.spawnFireballImpact(en.x + en.w / 2, en.y + en.h / 2, p.dir);
         } else if (p.diveTimer > 0) {
-          // スカイダイブ中は触れた敵に1ダメージを与え、跳ね返る(被弾しない)
+          // ストンプ中は触れた敵に1ダメージを与え、跳ね返る(被弾しない)
           this.hitEnemy(en, 1, '#38bdf8', 2);
-          p.vy = -6.2;
+          p.vy = -7.5;
           p.diveTimer = 0;
+          p.actionCd = 0;
         } else if (p.shadowTimer > 0) {
           // 影潜り中は敵をすり抜ける(被弾しない)。覚醒中はすり抜けざまに斬る
           if (p.awaken[5] > 0) this.hitEnemy(en, 1, '#c084fc', 5);
@@ -6626,6 +6631,17 @@ class ActionGame {
     const p = this.player;
     if (p.invuln % 6 < 4) {
       this.drawPlayerKnight(ctx, p);
+    }
+    // ソラ憑依で空中: ストンプが出せる合図を頭上に出す
+    if (this.hasSpirit(2) && !p.onGround && p.diveTimer <= 0 && this.running) {
+      const bobY = Math.sin(this.fxTime * 0.25) * 2;
+      ctx.font = 'bold 11px "DotGothic16", "Shippori Mincho", sans-serif';
+      ctx.fillStyle = 'rgba(8, 20, 36, 0.75)';
+      ctx.beginPath();
+      ctx.roundRect(p.x - 24, p.y - 30 + bobY, 72, 16, 4);
+      ctx.fill();
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText('Z ストンプ▼', p.x - 16, p.y - 18 + bobY);
     }
     // 素の剣の軌跡: 前方へ銀の三日月が薙ぐ
     if (p.swordTimer > 0) {
