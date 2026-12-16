@@ -3846,8 +3846,8 @@ class ActionGame {
         : `✦ ${names}解放！`, '#fde047');
     }
     sfx.play('win');
-    // 解放しても自動では憑依しない。魔導書を開いて自分で描いて憑依する
-    if (window.puzzles) puzzles.promptGrimoire('release');
+    // 解放しても自動では憑依せず、魔導書も開かない。
+    // Eキーで魔導書を開いて自分で描いて憑依する
     this.renderFormBar();
     this.updateHUD(true);
     return newly;
