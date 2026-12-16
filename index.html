@@ -3846,9 +3846,7 @@ class ActionGame {
         : `✦ ${names}解放！`, '#fde047');
     }
     sfx.play('win');
-    const first = newly[0];
-    this.awakenColor(first, 600);
-    this.possessSpirit(first, { contract: 600, overdrive: true, quiet: true });
+    // 解放しても自動では憑依しない。魔導書を開いて自分で描いて憑依する
     if (window.puzzles) puzzles.promptGrimoire('release');
     this.renderFormBar();
     this.updateHUD(true);
