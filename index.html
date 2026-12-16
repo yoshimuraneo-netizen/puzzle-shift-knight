@@ -4093,7 +4093,7 @@ class ActionGame {
       lines.push(`<div>${gicon('question', '#94a3b8')} <b>？？？</b>：次の精霊は <b style="color:${next.color}">${spiritIcon(next.formId)} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
     }
     if (known >= 1) {
-      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉</div>`);
+      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉。開いている間は世界がスローになる</div>`);
       lines.push(`<div>${gicon('spark', '#fde047')} <b>合体技</b>（X）：${spiritIcon(1)}フレア＋${spiritIcon(5)}シェイド＝影入りダッシュ（敵とP壁を透過）／${spiritIcon(1)}フレア＋${spiritIcon(4)}ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>`);
     }
     if (known >= 2) lines.push(`<div><b style="color:#7dd3fc">${gicon('gem', '#7dd3fc')} 隠し</b>：精霊の力で上空の秘密ルートへ！</div>`);
@@ -5317,7 +5317,7 @@ class ActionGame {
   // 演出の更新(パーティクル・残像・フローティング文字・画面揺れ・フラッシュ・背景モート)
   updateFx(dtFrames = 1) {
     this.fxTime += dtFrames;
-    if (window.puzzles) puzzles.tickGlow(dtFrames);
+    if (window.puzzles && !this.slowMo) puzzles.tickGlow(dtFrames);
     if (this.flashLife > 0) this.flashLife -= dtFrames;
     if (this.shake > 0) this.shake *= 0.85;
     this.particles = this.particles.filter(pt => { pt.x += pt.vx; pt.y += pt.vy; pt.vy += (pt.grav ?? 0.12); return --pt.life > 0; });
@@ -6637,6 +6637,16 @@ class ActionGame {
       ctx.globalAlpha = 1;
     }
     // HPが少ないときは画面のふちが赤く脈打つ
+    if (this.slowMo) {
+      // 魔導書スロー中: 藍色の縁取りで時間の流れが遅いことを示す
+      ctx.strokeStyle = 'rgba(99, 102, 241, 0.55)';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+      ctx.lineWidth = 1;
+      ctx.font = 'bold 11px "DotGothic16", "Shippori Mincho", sans-serif';
+      ctx.fillStyle = 'rgba(199, 210, 254, 0.9)';
+      ctx.fillText('◷ スロー', 10, 18);
+    }
     if (this.running && this.player.hp <= 2 && this.player.hp > 0) {
       const a = 0.18 + 0.12 * Math.sin(this.fxTime * 0.18);
       ctx.strokeStyle = `rgba(239, 68, 68, ${a})`;
@@ -6653,11 +6663,23 @@ class ActionGame {
     // 実時間ベース: 60fps換算の経過フレーム数(カクつき・タブ復帰の暴走を防ぐため最大6フレーム)
     const dtFrames = Math.max(0, Math.min(dtMs / (1000 / 60), 6));
     if (this.running) this.playFrames += dtFrames;
+    // 魔導書スロー: 開いている間は世界が0.35倍速になる(描画と魔導書の
+    // 演出だけ実時間)。閉じると即座に等速へ戻る。契約タイマーも一緒に
+    // 遅くなるので、描く時間を稼げる。
+    this.slowMo = !!(this.running && window.puzzles && puzzles.isGrimoireOpen());
+    if (this.slowMo) puzzles.tickGlow(dtFrames);
     // ヒットストップ: 攻撃が決まった瞬間だけ世界を止めて演出だけ進める
     if (this.hitStop > 0) {
       this.hitStop -= dtFrames;
       this.updateFx(dtFrames);
+    } else if (this.slowMo) {
+      this.slowAcc = (this.slowAcc || 0) + dtFrames * 0.35;
+      while (this.slowAcc >= 1) {
+        this.slowAcc -= 1;
+        this.update(1);
+      }
     } else {
+      this.slowAcc = 0;
       this.update(dtFrames);
     }
     this.draw();
