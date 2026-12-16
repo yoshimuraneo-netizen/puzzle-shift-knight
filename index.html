@@ -322,13 +322,18 @@
     animation: titleStartBlink 1.6s ease-in-out infinite;
   }
   @keyframes titleStartBlink { 0%,100% { filter: brightness(1); } 50% { filter: brightness(1.35); } }
+  /* EXITもSTARTと同じ金枠。縦の長さはSTARTとそろえ、横は短くする */
   .title-scene .btn-exit {
     margin-left: 8px;
-    background: transparent; border: none; cursor: pointer;
-    color: #94a3b8; font-family: var(--font-game); font-size: 1.05rem;
-    letter-spacing: 0.12em; padding: 2px 18px;
+    background: rgba(8,10,20,0.72);
+    border: 2px solid #c9a86a;
+    border-radius: 4px;
+    box-shadow: 0 0 16px rgba(253,224,71,0.35);
+    cursor: pointer;
+    color: #cbd5e1; font-family: var(--font-game); font-size: 1.15rem;
+    letter-spacing: 0.14em; padding: 10px 34px;
   }
-  .title-scene .btn-exit:hover { color: #e2e8f0; }
+  .title-scene .btn-exit:hover { color: #fde047; filter: brightness(1.3); }
   @media (max-width: 900px) {
     .title-scene { align-items: center; padding-left: 16px; padding-right: 16px; background-position: 68% center; }
     .title-desc { width: min(520px, 92vw); }
@@ -895,7 +900,7 @@
       <div>
         移動: <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> |
         ジャンプ: <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> |
-        アクション: <kbd>Z</kbd>(1柱目) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
+        アクション: <kbd>Z</kbd>(1柱目・憑依なしは剣) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
         憑依: <kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させ、色付きの精霊点を結ぶ(ステージ1は1柱まで・ステージ2から最大2柱) |
         崖際ジャンプ＆先行入力 0.1秒対応
       </div>
@@ -3729,6 +3734,7 @@ class ActionGame {
       spirits: [],    // 憑依中の精霊 [{formId, contract, overdrive}](ステージ1は1柱・ステージ2から最大2柱・古い順)
       awaken: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 },
       actionCd: 0,
+      swordTimer: 0,  // 素の剣の振り演出タイマー
       dashTimer: 0,
       dashPower: 1,
       dashPhase: null,  // 合体技ダッシュの種類('shadow'|'thunder'|null)
@@ -4429,6 +4435,24 @@ class ActionGame {
     });
   }
 
+  // 素の剣: 前方34px・威力1の近接攻撃。憑依中は使えない。
+  swingSword() {
+    const p = this.player;
+    p.actionCd = 18;
+    p.swordTimer = 12;
+    sfx.play('dash');
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    const reach = 34;
+    this.enemies.forEach(en => {
+      if (en.dead) return;
+      const ex = en.x + en.w / 2, ey = en.y + en.h / 2;
+      const dx = (ex - cx) * p.dir;
+      if (dx > -6 && dx < reach + en.w / 2 && Math.abs(ey - cy) < 30) {
+        this.hitEnemy(en, 1, '#e2e8f0', 0);
+      }
+    });
+  }
+
   // slot 0=Z(1柱目) / slot 1=X(2柱目。特定ペアは合体技)
   triggerSpecialAction(slot = 0) {
     const p = this.player;
@@ -4445,12 +4469,9 @@ class ActionGame {
     if (p.actionCd > 0) return;
 
     if (!formId) {
-      if (slot === 0) {
-        sfx.play('hit');
-        this.addFloatingText(p.x - 20, p.y - 10,
-          '魔導書に図形を描いて憑依しよう！', '#fca5a5');
-        p.actionCd = 20;
-      }
+      // 憑依していないときは射程の短い剣で戦える(威力1・前方のみ)。
+      // 色の力ではないので、色の壁やボスのバリアには効かない。
+      if (slot === 0) this.swingSword();
       return;
     }
 
@@ -4756,6 +4777,7 @@ class ActionGame {
       }
     }
     if (p.actionCd > 0) p.actionCd--;
+    if (p.swordTimer > 0) p.swordTimer--;
     if (p.zapTimer > 0) p.zapTimer--;
     if (p.hintCd > 0) p.hintCd--;
 
@@ -6486,6 +6508,27 @@ class ActionGame {
     const p = this.player;
     if (p.invuln % 6 < 4) {
       this.drawPlayerKnight(ctx, p);
+    }
+    // 素の剣の軌跡: 前方へ銀の三日月が薙ぐ
+    if (p.swordTimer > 0) {
+      const t = 1 - p.swordTimer / 12;
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      const a0 = p.dir > 0 ? -1.15 + t * 1.7 : Math.PI + 1.15 - t * 1.7;
+      ctx.save();
+      ctx.globalAlpha = 0.85 * (1 - t * 0.6);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 30, a0, a0 + p.dir * 1.15, p.dir < 0);
+      ctx.stroke();
+      ctx.strokeStyle = '#fde68a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, a0, a0 + p.dir * 1.15, p.dir < 0);
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1;
     }
 
     this.particles.forEach(pt => {
