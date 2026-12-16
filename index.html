@@ -3216,7 +3216,7 @@ const STAGES = [
       '#          R           M     R              R             R                   R R     M   #',
       '#          R           M     R              R             R                   R R     M   #',
       '#    o     R     o     M     R            ? R*F*  * +  *  R                   R Ro    M   #',
-      '# @ ===    R  E === E  M     R  o   #   E  #R###      #   R                   R R== V M X #',
+      '# @ ===    R  E === E  M     R  o   #   E  #R###      #   R                  HR R== V M X #',
       '##############################################################################################',
       '##############################################################################################',
     ]
@@ -3235,7 +3235,7 @@ const STAGES = [
       '#     #######  M       =       ===    R   H     #                               M  #       #',
       '#     #        M   F                  R         #  #########                    M  #       #',
       '#     #     K  M                      R         #                     V         M  #',
-      '#  @  #   #####M   E   =              R    E    #          #      o  ###  E     M  #       #',
+      '#  @  #   #####M   E   =              R    E    #          #      o  ### HE     M  #       #',
       '###############M######################R#########################################M###########',
       '############################################################################################',
     ]
@@ -3254,7 +3254,7 @@ const STAGES = [
       '#     o      R     F        #            M     G   ############## ####  R                M    X  #',
       '#    ===     R              #     K      M     G   #                 #  R                M   ### #',
       '#            R     E        #   #####  F M     G   #                 #  R           V    M       #',
-      '#  @         R    ###       #          H M     G   #          #      #  R       o  ### E M   o   #',
+      '#  @         R    ###       #          H M     G   #          #      #  R     H o  ### E M   o   #',
       '#############R###########################M#####G#####################R##R################M########',
       '##################################################################################################',
     ]
@@ -3273,7 +3273,7 @@ const STAGES = [
       '            P  oo     M  ====   R         G      **   Y  ? + B  P  ====   M    +    R',
       '            P ====    M      F  R         G           Y  =====  P      F  M         R',
       '            P         M  F      R  o      G           Y         P  F      M     o   R   o  +  o',
-      '   @  o oE  P   K  E  M         R H E T   G  C E      Y   W  K  P    V    M   E  K  R    Q  X',
+      '   @  o oE  P   K  E  M         R H E T   G  C E      Y   W  K  P   HV    M   E  K  R    Q  X',
       '######################M#########R#########G#####SSSSSSY###################M##SSSSSS#R###########',
       '################################################################################################',
     ]
@@ -3652,6 +3652,7 @@ class ActionGame {
     this.targets = [];
     this.coils = [];
     this.checkpoints = [];
+    this.checkpointActive = false;
     this.blueSigns = [];
     this.enemyGates = [];
     this.particles = [];
@@ -3695,14 +3696,14 @@ class ActionGame {
           const names = ['炎の守護騎士', '潮の守護騎士', '森の守護騎士', '雷影の守護騎士'];
           const cycle = cycles[idx];
           const hp = [6, 8, 8, 10][idx];
-          this.enemies.push({ type: 'midboss', name: names[idx], col: c, x: wx - 3, y: wy - 8, w: 38, h: 40, vx: -0.55, hp, maxHp: hp, hitCd: 0, activated: false, shootCd: 150, barrier: cycle[0], cycle, cycleIdx: 0, barrierTimer: 300, stunTimer: 0, counterCd: 0, charging: 0 });
+          this.enemies.push({ type: 'midboss', name: names[idx], col: c, x: wx - 3, y: wy - 8, homeX: wx - 3, homeY: wy - 8, w: 38, h: 40, vx: -0.55, hp, maxHp: hp, hitCd: 0, activated: false, shootCd: 150, barrier: cycle[0], cycle, cycleIdx: 0, barrierTimer: 300, stunTimer: 0, counterCd: 0, charging: 0 });
         }
         else if (ch === 'Q') {
           // 終盤のカラーシフト・ボス(HP10・4秒ごとに弱点の色が変わる)
           const b0 = 1 + Math.floor(Math.random() * 5);
           let b1 = 1 + Math.floor(Math.random() * 5);
           while (b1 === b0) b1 = 1 + Math.floor(Math.random() * 5);
-          const boss = { type: 'boss', col: c, x: wx - 6, y: wy - 12, w: 44, h: 44, vx: 0.6, hp: 10, maxHp: 10, hitCd: 0, activated: false, rainCd: 0, shootCd: 0, barrier: b0, nextBarrier: b1, barrierTimer: 240, stunTimer: 0, counterCd: 0, freezeCd: 600, charging: 0 };
+          const boss = { type: 'boss', col: c, x: wx - 6, y: wy - 12, homeX: wx - 6, homeY: wy - 12, w: 44, h: 44, vx: 0.6, hp: 10, maxHp: 10, hitCd: 0, activated: false, rainCd: 0, shootCd: 0, barrier: b0, nextBarrier: b1, barrierTimer: 240, stunTimer: 0, counterCd: 0, freezeCd: 600, charging: 0 };
           this.enemies.push(boss);
           this.boss = boss;
         }
@@ -4750,6 +4751,10 @@ class ActionGame {
       if (puzzles.addJunkOnDamage()) this.addFloatingText(p.x - 10, p.y - 24, '◆ お邪魔点追加!', '#f87171');
     }
 
+    if (p.hp <= 0 && this.checkpointActive) {
+      this.respawnAtCheckpoint();
+      return;
+    }
     if (p.hp <= 0) {
       this.running = false;
       this.gameOver = true;
@@ -4769,6 +4774,34 @@ class ActionGame {
       document.getElementById('overlayBtnTitle').style.display = 'none';
       document.getElementById('overlayBanner').classList.remove('hidden');
     }
+  }
+
+  // チェックポイント復帰: HP全回復・憑依解除・弾消去。
+  // 倒した敵や開いたゲートはそのまま、中ボス・ボスだけ初期状態に戻る。
+  respawnAtCheckpoint() {
+    const p = this.player;
+    p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.dir = 1;
+    p.hp = p.maxHp;
+    p.invuln = 120;
+    p.spirits = []; p.form = 0; p.form2 = 0;
+    p.dashTimer = 0; p.diveTimer = 0; p.shadowTimer = 0; p.swordTimer = 0;
+    this.enemyShots = [];
+    this.enemies.forEach(en => {
+      if ((en.type === 'midboss' || en.type === 'boss') && !en.dead) {
+        en.hp = en.maxHp;
+        en.x = en.homeX; en.y = en.homeY;
+        en.activated = false;
+        en.stunTimer = 0; en.counterCd = 0; en.charging = 0;
+        if (en.cycle) { en.cycleIdx = 0; en.barrier = en.cycle[0]; en.barrierTimer = 300; }
+        if (en.type === 'boss') en.barrierTimer = 240;
+      }
+    });
+    if (window.puzzles) puzzles.closeGrimoire();
+    sfx.play('win');
+    this.screenFlash('#4ade80', 8);
+    this.spawnRing(p.x + p.w / 2, p.y + p.h / 2, '#4ade80', 24, 4);
+    this.addFloatingText(p.x - 24, p.y - 18, '✦ チェックポイントから復帰！', '#4ade80');
+    this.updateHUD(true);
   }
 
   update(dtFrames = 1) {
@@ -5061,10 +5094,11 @@ class ActionGame {
     this.checkpoints.forEach(cp => {
       if (!cp.active && Math.abs(p.x - cp.x) < 28 && Math.abs(p.y - cp.y) < 34) {
         cp.active = true;
+        this.checkpointActive = true;
         p.spawnX = cp.x; p.spawnY = cp.y - 4;
         p.hp = Math.min(p.maxHp, p.hp + 1);
         sfx.play('coin');
-        this.addFloatingText(cp.x, cp.y - 14, 'CHECKPOINT! HP+1', '#4ade80');
+        this.addFloatingText(cp.x, cp.y - 14, 'CHECKPOINT! HP+1・やられてもここから復帰', '#4ade80');
         this.updateHUD(true);
       }
     });
