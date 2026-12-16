@@ -5239,8 +5239,10 @@ class ActionGame {
         if (p.dashTimer > 0 && p.dashPhase === 'shadow') {
           // 影入りダッシュ中は敵を透過する(ダメージも被弾もなし)
         } else if (p.dashTimer > 0) {
-          if (!p.dashPhase) this.spawnFireballImpact(en.x + en.w / 2, en.y + en.h / 2, p.dir);
-          this.hitEnemy(en, p.dashPower || 1, '#ff4d5a', 1);
+          // ヒットストップ等の着弾演出は、ダメージが入った瞬間に一度だけ。
+          // 接触し続けている間は毎フレーム出さない。
+          const landed = this.hitEnemy(en, p.dashPower || 1, '#ff4d5a', 1);
+          if (landed && !p.dashPhase) this.spawnFireballImpact(en.x + en.w / 2, en.y + en.h / 2, p.dir);
         } else if (p.diveTimer > 0) {
           // スカイダイブ中は触れた敵に1ダメージを与え、跳ね返る(被弾しない)
           this.hitEnemy(en, 1, '#38bdf8', 2);
