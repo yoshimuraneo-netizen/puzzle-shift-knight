@@ -4799,7 +4799,7 @@ class ActionGame {
     this.enemies.forEach(en => {
       if ((en.type === 'midboss' || en.type === 'boss') && !en.dead) {
         en.hp = en.maxHp;
-        en.x = en.homeX; en.y = en.homeY;
+        en.x = en.homeX; en.y = en.homeY; en.vy = 0;
         en.activated = false;
         en.stunTimer = 0; en.counterCd = 0; en.charging = 0;
         if (en.cycle) { en.cycleIdx = 0; en.barrier = en.cycle[0]; en.barrierTimer = 300; }
@@ -5261,6 +5261,13 @@ class ActionGame {
                  (en.type === 'guardian' && en.charging > 0)) {
         // スタン中・溜め中の敵は動かない
       } else {
+        // 中ボスは浮かずに地面の上を進む(重力で接地)
+        if (en.type === 'midboss') {
+          en.vy = Math.min((en.vy || 0) + 0.6, 8);
+          let fall = en.vy;
+          while (fall > 0 && !this.collidesRect(en.x, en.y + 1, en.w, en.h)) { en.y += 1; fall -= 1; }
+          if (this.collidesRect(en.x, en.y + 1, en.w, en.h)) en.vy = 0;
+        }
         // 壁にめり込む移動はしない(中ボスの追跡でも壁抜けしない)
         if (!this.collidesRect(en.x + en.vx, en.y, en.w, en.h)) en.x += en.vx;
         else en.vx *= -1;
