@@ -4094,7 +4094,7 @@ class ActionGame {
       lines.push(`<div>${gicon('question', '#94a3b8')} <b>？？？</b>：次の精霊は <b style="color:${next.color}">${spiritIcon(next.formId)} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
     }
     if (known >= 1) {
-      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z＝1柱目／X＝2柱目。E/Tabで魔導書を開閉。開いている間は世界がスローになる</div>`);
+      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z＝1柱目／X＝2柱目(憑依アクションは約1秒のクールタイム)。E/Tabで魔導書を開閉。開いている間は世界がスローになる</div>`);
       lines.push(`<div>${gicon('spark', '#fde047')} <b>合体技</b>（X）：${spiritIcon(1)}フレア＋${spiritIcon(5)}シェイド＝影入りダッシュ（敵とP壁を透過）／${spiritIcon(1)}フレア＋${spiritIcon(4)}ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>`);
     }
     if (known >= 2) lines.push(`<div><b style="color:#7dd3fc">${gicon('gem', '#7dd3fc')} 隠し</b>：精霊の力で上空の秘密ルートへ！</div>`);
@@ -4497,7 +4497,7 @@ class ActionGame {
         p.dashPower = p.awaken[1] > 0 ? 3 : 1;
         p.dashPhase = pair === '1-5' ? 'shadow' : 'thunder';
         p.dashForm = 1;
-        p.actionCd = 22;
+        p.actionCd = 60;
         p.vy = 0;
         sfx.play('dash');
         if (p.dashPhase === 'shadow') {
@@ -4518,7 +4518,7 @@ class ActionGame {
       p.dashPower = p.awaken[1] > 0 ? 3 : 1;
       p.dashPhase = null;
       p.dashForm = 1;
-      p.actionCd = 22;
+      p.actionCd = 60;
       p.vy = 0;
       sfx.play('dash');
       this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff4d5a', 12);
@@ -4530,7 +4530,7 @@ class ActionGame {
         p.diveTimer = 50;
         p.vy = 11;
         p.vx = p.dir * 1.0;
-        p.actionCd = 10;
+        p.actionCd = 60;
         sfx.play('dash');
         this.addFloatingText(p.x - 16, p.y - 16, '× ストンプ!', '#38bdf8');
         this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#38bdf8', 14);
@@ -4555,11 +4555,11 @@ class ActionGame {
       } else {
         this.projectiles.push({ x: sx, y: p.y + 10, vx: spd, vy: 0, w: 13, h: 5, dmg: 1, life: 60, formId: 3 });
       }
-      p.actionCd = 12;
+      p.actionCd = 60;
       sfx.play('shoot');
     } else if (formId === 4) {
       p.zapTimer = 18;
-      p.actionCd = 24;
+      p.actionCd = 60;
       sfx.play('zap');
       this.shake = 5;
       const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
@@ -5035,7 +5035,6 @@ class ActionGame {
     // ストンプの着地衝撃波: 着地時に周囲の敵に1ダメージ
     if (p.diveTimer > 0 && p.onGround) {
       p.diveTimer = 0;
-      p.actionCd = 0;
       this.shake = 6;
       sfx.play('break');
       const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
@@ -5225,13 +5224,17 @@ class ActionGame {
       }
 
       if (en.type === 'drone') {
-        en.t += 0.05; en.x += en.vx; en.y = en.baseY + Math.sin(en.t) * 14;
-        if (this.collidesRect(en.x, en.y, en.w, en.h)) en.vx *= -1;
+        en.t += 0.05;
+        const ny = en.baseY + Math.sin(en.t) * 14;
+        if (!this.collidesRect(en.x + en.vx, ny, en.w, en.h)) { en.x += en.vx; en.y = ny; }
+        else en.vx *= -1;
       } else if (((en.type === 'boss' || en.type === 'midboss') && (en.stunTimer > 0 || en.charging > 0)) ||
                  (en.type === 'guardian' && en.charging > 0)) {
         // スタン中・溜め中の敵は動かない
       } else {
-        en.x += en.vx;
+        // 壁にめり込む移動はしない(中ボスの追跡でも壁抜けしない)
+        if (!this.collidesRect(en.x + en.vx, en.y, en.w, en.h)) en.x += en.vx;
+        else en.vx *= -1;
         const fx = en.vx > 0 ? en.x + en.w + 2 : en.x - 2;
         const fc = Math.floor(fx / this.TILE);
         const fr = Math.floor((en.y + en.h + 4) / this.TILE);
@@ -5252,7 +5255,6 @@ class ActionGame {
           this.hitEnemy(en, 1, '#38bdf8', 2);
           p.vy = -7.5;
           p.diveTimer = 0;
-          p.actionCd = 0;
         } else if (p.shadowTimer > 0) {
           // 影潜り中は敵をすり抜ける(被弾しない)。覚醒中はすり抜けざまに斬る
           if (p.awaken[5] > 0) this.hitEnemy(en, 1, '#c084fc', 5);
@@ -6631,6 +6633,14 @@ class ActionGame {
     const p = this.player;
     if (p.invuln % 6 < 4) {
       this.drawPlayerKnight(ctx, p);
+    }
+    // 憑依アクションのクールタイム: 足元のバーが満ちたら次が出せる
+    if (p.actionCd > 8 && this.running) {
+      const ratio = 1 - Math.min(1, p.actionCd / 60);
+      ctx.fillStyle = 'rgba(8, 12, 24, 0.7)';
+      ctx.fillRect(p.x - 2, p.y + p.h + 3, p.w + 4, 4);
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(p.x - 1, p.y + p.h + 4, (p.w + 2) * ratio, 2);
     }
     // ソラ憑依で空中: ストンプが出せる合図を頭上に出す
     if (this.hasSpirit(2) && !p.onGround && p.diveTimer <= 0 && this.running) {
