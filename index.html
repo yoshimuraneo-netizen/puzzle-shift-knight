@@ -3216,7 +3216,7 @@ const STAGES = [
       '#          R           M     R              R             R                   R R     M   #',
       '#          R           M     R              R             R                   R R     M   #',
       '#    o     R     o     M     R            ? R*F*  * +  *  R                   R Ro    M   #',
-      '# @ ===    R  E === E  M     R  o   #   E  #R###      #   R                   R R== K M X #',
+      '# @ ===    R  E === E  M     R  o   #   E  #R###      #   R                   R R== V M X #',
       '##############################################################################################',
       '##############################################################################################',
     ]
@@ -3234,7 +3234,7 @@ const STAGES = [
       '#      B   o   M                o     R         #      ==                       M  #       #',
       '#     #######  M       =       ===    R   H     #                               M  #       #',
       '#     #        M   F                  R         #  #########                    M  #       #',
-      '#     #     K  M                      R         #                     W         M  #       #',
+      '#     #     K  M                      R         #                     V         M  #',
       '#  @  #   #####M   E   =              R    E    #          #      o  ###  E     M  #       #',
       '###############M######################R#########################################M###########',
       '############################################################################################',
@@ -3253,7 +3253,7 @@ const STAGES = [
       '#            R              ######   =   M     G     ?                           F       M       #',
       '#     o      R     F        #            M     G   ############## ####  R                M    X  #',
       '#    ===     R              #     K      M     G   #                 #  R                M   ### #',
-      '#            R     E        #   #####  F M     G   #                 #  R           W    M       #',
+      '#            R     E        #   #####  F M     G   #                 #  R           V    M       #',
       '#  @         R    ###       #          H M     G   #          #      #  R       o  ### E M   o   #',
       '#############R###########################M#####G#####################R##R################M########',
       '##################################################################################################',
@@ -3273,7 +3273,7 @@ const STAGES = [
       '            P  oo     M  ====   R         G      **   Y  ? + B  P  ====   M    +    R',
       '            P ====    M      F  R         G           Y  =====  P      F  M         R',
       '            P         M  F      R  o      G           Y         P  F      M     o   R   o  +  o',
-      '   @  o oE  P   K  E  M         R H E T   G  C E      Y   W  K  P    E    M   W  K  R    Q  X',
+      '   @  o oE  P   K  E  M         R H E T   G  C E      Y   W  K  P    V    M   E  K  R    Q  X',
       '######################M#########R#########G#####SSSSSSY###################M##SSSSSS#R###########',
       '################################################################################################',
     ]
@@ -3688,6 +3688,15 @@ class ActionGame {
         else if (ch === 'K') this.enemies.push({ type: 'knight', col: c, x: wx + 3, y: wy + 4, w: 26, h: 28, vx: -0.75, hp: 1, maxHp: 1, hitCd: 0 });
         else if (ch === 'F') this.enemies.push({ type: 'drone', col: c, x: wx + 4, y: wy + 4, baseY: wy + 4, w: 24, h: 22, vx: 1.1, t: Math.random() * 6, hp: 1, maxHp: 1, hitCd: 0 });
         else if (ch === 'W') this.enemies.push({ type: 'guardian', col: c, x: wx, y: wy - 4, w: 32, h: 36, vx: -0.65, hp: 3, maxHp: 3, hitCd: 0, freezeCd: 600, charging: 0 });
+        else if (ch === 'V') {
+          // 中ボス「守護騎士」: そのステージまでに解放された色のバリアを
+          // 5秒ごとに巡回する。同じ色のアクションだけが効く(弱点2ダメージ)。
+          const cycles = [[1], [1, 2], [1, 2, 3], [1, 2, 3, 4, 5]];
+          const names = ['炎の守護騎士', '潮の守護騎士', '森の守護騎士', '雷影の守護騎士'];
+          const cycle = cycles[idx];
+          const hp = [6, 8, 8, 10][idx];
+          this.enemies.push({ type: 'midboss', name: names[idx], col: c, x: wx - 3, y: wy - 8, w: 38, h: 40, vx: -0.55, hp, maxHp: hp, hitCd: 0, activated: false, shootCd: 150, barrier: cycle[0], cycle, cycleIdx: 0, barrierTimer: 300, stunTimer: 0, counterCd: 0, charging: 0 });
+        }
         else if (ch === 'Q') {
           // 終盤のカラーシフト・ボス(HP10・4秒ごとに弱点の色が変わる)
           const b0 = 1 + Math.floor(Math.random() * 5);
@@ -4090,6 +4099,7 @@ class ActionGame {
     if (known >= 2) lines.push(`<div><b style="color:#7dd3fc">${gicon('gem', '#7dd3fc')} 隠し</b>：精霊の力で上空の秘密ルートへ！</div>`);
     if (extra.awaken) lines.push(`<div><b style="color:#fde047">${gicon('flame', '#fde047')} 覚醒</b>：精霊解放時に自動憑依＋10秒オーバードライブ！</div>`);
     if (extra.freeze) lines.push(`<div><b style="color:#7dd3fc">${gicon('snow', '#7dd3fc')} 氷結</b>：ガーディアンやボスが精霊点を凍らせる。凍った点はタップで解凍できるよ！アクションの攻撃を当てても1つずつ解凍！</div>`);
+    lines.push(`<div><b style="color:#fde68a">${gicon('shield', '#fde68a')} 守護騎士(中ボス)</b>：各ステージの終盤にいる。バリアの色が5秒ごとに変わり、同じ色のアクションだけが効く(弱点2ダメージ＆スタン)。違う色と素の剣は弾かれて反撃される！</div>`);
     if (extra.boss) lines.push(`<div><b style="color:#c084fc">${gicon('crown', '#facc15')} カラーシフト・ボス</b>：弱点の色が変わる！魔導書のガイドを見て素早く精霊点を結び、同じ色のアクションで大ダメージ＆スタン。違う色は反撃される！お邪魔点はクリックで破棄！</div>`);
     box.innerHTML = lines.join('');
     this.scheduleFit();
@@ -4318,15 +4328,16 @@ class ActionGame {
   hitEnemy(en, dmg = 1, color = '#fb923c', attackForm = null) {
     if (en.dead || en.hitCd > 0) return false;
     const ex = en.x + en.w / 2, ey = en.y + en.h / 2;
-    // カラーシフト・ボス: バリアと同じ色のアクションだけが効く
-    if (en.type === 'boss') {
+    // カラーシフト・ボスと中ボス: バリアと同じ色のアクションだけが効く
+    if (en.type === 'boss' || en.type === 'midboss') {
+      const isBoss = en.type === 'boss';
       const p = this.player;
       en.hitCd = 16;
       // バリア判定は攻撃した精霊の色(2柱憑依時はZ/Xどちらの攻撃かで決まる)
       if ((attackForm === null ? p.form : attackForm) === en.barrier) {
-        // 同色: 大ダメージ(3)＆スタン(2秒)
-        en.hp -= 3;
-        en.stunTimer = 120;
+        // 同色: 大ダメージ(ボス3・中ボス2)＆スタン(ボス2秒・中ボス1秒)
+        en.hp -= isBoss ? 3 : 2;
+        en.stunTimer = isBoss ? 120 : 60;
         if (en.charging > 0) {
           en.charging = 0;
           en.freezeCd = 720;
@@ -4335,14 +4346,15 @@ class ActionGame {
         this.thawFrozenCell();
         if (en.hp <= 0) {
           en.dead = true;
-          this.score += 1000;
+          this.score += isBoss ? 1000 : 500;
+          if (!isBoss) this.gainExp(30);
           sfx.play('break');
           this.spawnBurst(ex, ey, color, 30);
           this.spawnRing(ex, ey, '#fde047', 30, 4);
           this.screenFlash('#fde047', 10);
           this.hitStop = 6;
           this.shake = 10;
-          this.addFloatingText(en.x - 20, en.y - 14, '♛ ボス撃破！+1000', '#fde047');
+          this.addFloatingText(en.x - 20, en.y - 14, isBoss ? '♛ ボス撃破！+1000' : `✦ ${en.name}撃破！+500`, '#fde047');
         } else {
           sfx.play('hit');
           this.spawnBurst(ex, ey, '#fff', 8);
@@ -4360,7 +4372,7 @@ class ActionGame {
       this.thawFrozenCell();
       if (en.counterCd <= 0) {
         en.counterCd = 45;
-        this.fireBossVolley(en, 3, 2.6);
+        this.fireBossVolley(en, isBoss ? 3 : 2, 2.6);
       }
       return true;
     }
@@ -5123,6 +5135,37 @@ class ActionGame {
       if (en.dead) { this.enemies.splice(i, 1); continue; }
       if (en.hitCd > 0) en.hitCd--;
 
+      // 中ボス: 近づくと出現し、バリアの色が5秒ごとに巡回、弾を撃ちながら追ってくる
+      if (en.type === 'midboss' && !en.dead) {
+        if (!en.activated && Math.abs(p.x - en.x) < 360) {
+          en.activated = true;
+          const bInfo = COLORS[en.barrier - 1];
+          this.addFloatingText(en.x - 30, en.y - 18, `✦ 中ボス ${en.name}！今は${bInfo.icon}${bInfo.name}のバリア！`, bInfo.color);
+          if (window.puzzles) puzzles.setGuide(en.barrier);
+          sfx.play('zap');
+          this.shake = Math.max(this.shake, 4);
+          this.spawnRing(en.x + en.w / 2, en.y + en.h / 2, bInfo.color, 24, 4);
+        }
+        if (en.counterCd > 0) en.counterCd--;
+        if (en.stunTimer > 0) en.stunTimer--;
+        else if (en.activated) {
+          en.vx = (p.x > en.x ? 1 : -1) * 0.55;
+          if (en.cycle.length > 1) {
+            en.barrierTimer--;
+            if (en.barrierTimer <= 0) {
+              en.barrierTimer = 300;
+              en.cycleIdx = (en.cycleIdx + 1) % en.cycle.length;
+              en.barrier = en.cycle[en.cycleIdx];
+              const bInfo = COLORS[en.barrier - 1];
+              this.addFloatingText(en.x - 16, en.y - 16, `${bInfo.icon}${bInfo.name}バリア！`, bInfo.color);
+              if (window.puzzles) puzzles.setGuide(en.barrier);
+            }
+          }
+          if (en.shootCd > 0) en.shootCd--;
+          else { en.shootCd = 170; this.fireBossVolley(en, 2, 2.2); }
+        }
+      }
+
       // ガーディアンの氷結溜め攻撃(プレイヤーが近いときだけ溜め始める)
       if (en.type === 'guardian' && Math.abs(p.x - en.x) < 500) {
         if (en.charging > 0) {
@@ -5146,7 +5189,7 @@ class ActionGame {
       if (en.type === 'drone') {
         en.t += 0.05; en.x += en.vx; en.y = en.baseY + Math.sin(en.t) * 14;
         if (this.collidesRect(en.x, en.y, en.w, en.h)) en.vx *= -1;
-      } else if ((en.type === 'boss' && (en.stunTimer > 0 || en.charging > 0)) ||
+      } else if (((en.type === 'boss' || en.type === 'midboss') && (en.stunTimer > 0 || en.charging > 0)) ||
                  (en.type === 'guardian' && en.charging > 0)) {
         // スタン中・溜め中の敵は動かない
       } else {
@@ -5172,7 +5215,7 @@ class ActionGame {
         } else if (p.shadowTimer > 0) {
           // 影潜り中は敵をすり抜ける(被弾しない)。覚醒中はすり抜けざまに斬る
           if (p.awaken[5] > 0) this.hitEnemy(en, 1, '#c084fc', 5);
-        } else if (en.type !== 'knight' && en.type !== 'guardian' && en.type !== 'boss' && p.vy > 0 && p.y + p.h - p.vy <= en.y + 10) {
+        } else if (en.type !== 'knight' && en.type !== 'guardian' && en.type !== 'boss' && en.type !== 'midboss' && p.vy > 0 && p.y + p.h - p.vy <= en.y + 10) {
           this.hitEnemy(en, 1, '#a3e635', 0);
           p.vy = -5.8;
         } else {
@@ -6453,6 +6496,45 @@ class ActionGame {
           ctx.fillStyle = '#7dd3fc';
           drawGameIcon(ctx, 'snow', en.x + 13, en.y - 24, 15, '#7dd3fc');
         }
+      } else if (en.type === 'midboss') {
+        const bInfo = COLORS[(en.barrier || 1) - 1];
+        // バリア色のマント
+        ctx.fillStyle = bInfo.color;
+        ctx.beginPath();
+        ctx.moveTo(en.x + 4, en.y + 10); ctx.lineTo(en.x - 6, en.y + en.h);
+        ctx.lineTo(en.x + en.w + 6, en.y + en.h); ctx.lineTo(en.x + en.w - 4, en.y + 10);
+        ctx.closePath(); ctx.fill();
+        // 銀の鎧
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.roundRect(en.x + 5, en.y + 12, en.w - 10, en.h - 12, 5); ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+        ctx.strokeRect(en.x + 6, en.y + 13, en.w - 12, en.h - 14); ctx.lineWidth = 1;
+        // 兜とバリア色の目
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath(); ctx.arc(en.x + en.w / 2, en.y + 9, 11, Math.PI, 0); ctx.fill();
+        ctx.fillRect(en.x + en.w / 2 - 11, en.y + 9, 22, 5);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(en.x + en.w / 2 - 8, en.y + 9, 16, 4);
+        ctx.fillStyle = bInfo.color;
+        ctx.fillRect(en.x + en.w / 2 - 6, en.y + 10, 4, 3);
+        ctx.fillRect(en.x + en.w / 2 + 2, en.y + 10, 4, 3);
+        // 羽根飾り
+        ctx.fillStyle = bInfo.color;
+        ctx.beginPath();
+        ctx.moveTo(en.x + en.w / 2, en.y - 4);
+        ctx.quadraticCurveTo(en.x + en.w / 2 + 12, en.y - 12, en.x + en.w / 2 + 14, en.y - 2);
+        ctx.quadraticCurveTo(en.x + en.w / 2 + 6, en.y - 4, en.x + en.w / 2, en.y - 4);
+        ctx.fill();
+        // HPバーとバリア表示
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(en.x, en.y - 16, en.w, 6);
+        ctx.fillStyle = bInfo.color;
+        ctx.fillRect(en.x + 1, en.y - 15, (en.w - 2) * Math.max(0, en.hp / en.maxHp), 4);
+        ctx.font = 'bold 11px "DotGothic16", "Shippori Mincho", sans-serif';
+        ctx.fillStyle = '#fff';
+        drawGameIcon(ctx, 'shield', en.x - 4, en.y - 36, 14, bInfo.color);
+        ctx.fillText(`${bInfo.icon}${bInfo.name}バリア`, en.x + 4, en.y - 32);
+        if (en.stunTimer > 0) drawGameIcon(ctx, 'spark', en.x + 20, en.y - 56, 16, '#fde047');
       } else if (en.type === 'boss') {
         // カラーシフト・ボス: 体の色が今のバリア色。金の王冠・HPバー・弱点ラベル付き
         const bInfo = COLORS[(en.barrier || 1) - 1];
