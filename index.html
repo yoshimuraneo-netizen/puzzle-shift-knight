@@ -928,8 +928,8 @@
       <div>
         移動: <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> |
         ジャンプ: <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> |
-        アクション: <kbd>Z</kbd>/<kbd>P</kbd>(1柱目・憑依なしは剣) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
-        憑依: <kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させ、色付きの精霊点を結ぶ(ステージ1は1柱まで・ステージ2から最大2柱) |
+        アクション: 左クリック/<kbd>Z</kbd>/<kbd>P</kbd>(1柱目・憑依なしは剣) 右クリック/<kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
+        憑依: <kbd>Shift</kbd>/<kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させ、色付きの精霊点を結ぶ(ステージ1は1柱まで・ステージ2から最大2柱) |
         崖際ジャンプ＆先行入力 0.1秒対応
       </div>
     </div>
@@ -2476,9 +2476,8 @@ class GrimoireManager {
     if (!this.active || !this.grimoireOpen) return false;
     this.autoCloseFrames = 0;
     if (button === 2) {
-      this.clearSelection('');
-      this.refreshGrimoireUI();
-      return 'clear';
+      if (window.game && game.running) game.keys.action2 = true;
+      return 'action2';
     }
     const junk = this.junkPoints.find(j => Math.hypot(j.x - x, j.y - y) < 26);
     if (junk) { this.discardJunkPoint(junk.id); return 'junk'; }
@@ -3501,12 +3500,12 @@ class ActionGame {
       if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = true;
       if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') this.keys.jump = true;
       // Z=1柱目のアクション、X/K=2柱目のアクション(特定ペアは合体技)。形態切替は図形描きだけ。
-      if (e.code === 'KeyZ' || e.code === 'KeyP' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = true;
+      if (e.code === 'KeyZ' || e.code === 'KeyP' || e.code === 'KeyJ') this.keys.action = true;
       if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = true;
       if (e.code === 'Escape') this.toggleMenu(false);
       if (e.code === 'Enter' && this.tutorial.active) this.skipTutorial();
-      // E/Tab=魔導書の開閉トグル(押しっぱなしの繰り返しでは切り替えない)
-      if (this.running && !e.repeat && (e.code === 'KeyE' || e.code === 'Tab')) {
+      // Shift/E/Tab=魔導書の開閉トグル(押しっぱなしの繰り返しでは切り替えない)
+      if (this.running && !e.repeat && (e.code === 'KeyE' || e.code === 'Tab' || e.code === 'ShiftLeft' || e.code === 'ShiftRight')) {
         this.toggleGrimoire();
       }
     });
@@ -3514,7 +3513,7 @@ class ActionGame {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = false;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;
       if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') this.keys.jump = false;
-      if (e.code === 'KeyZ' || e.code === 'KeyP' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = false;
+      if (e.code === 'KeyZ' || e.code === 'KeyP' || e.code === 'KeyJ') this.keys.action = false;
       if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = false;
     });
 
@@ -3572,6 +3571,18 @@ class ActionGame {
       // ステージ1の最初だけ段階チュートリアルを始める
       if (this.stageIndex === 0) this.startTutorial();
     };
+
+    // マウス: 左クリック=1柱目の能力、右クリック=2柱目の能力(魔導書展開はShift)
+    this.canvas.addEventListener('contextmenu', (e) => { if (e.preventDefault) e.preventDefault(); });
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (this.scene !== 'play' || !this.running) return;
+      if (e.button === 0) { sfx.init(); this.keys.action = true; }
+      else if (e.button === 2) { if (e.preventDefault) e.preventDefault(); sfx.init(); this.keys.action2 = true; }
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (e.button === 0) this.keys.action = false;
+      else if (e.button === 2) this.keys.action2 = false;
+    });
 
     // クエストバナーをクリックしてもチュートリアルをスキップできる
     this.canvas.addEventListener('click', (e) => {
@@ -3828,7 +3839,7 @@ class ActionGame {
         '<div class="title-tagline">精霊点を結んで<b>憑依</b>、ギミックを<b>突破</b>してゴールへ！</div>' +
         `<div class="title-spirits">${spiritChips}</div>` +
         '<div class="title-keys">' +
-        `<span><span class="key">E</span>${gicon('book', '#c084fc')} 魔導書</span>` +
+        `<span><span class="key">Shift</span>${gicon('book', '#c084fc')} 魔導書</span>` +
         '<span><span class="key">Z/P</span>1柱目</span>' +
         '<span><span class="key">X</span>2柱目・合体技</span>' +
         '<span>憑依 S1：1柱 → S2〜：2柱</span></div>' +
@@ -4143,7 +4154,7 @@ class ActionGame {
       lines.push(`<div>${gicon('question', '#94a3b8')} <b>？？？</b>：次の精霊は <b style="color:${next.color}">${spiritIcon(next.formId)} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
     }
     if (known >= 1) {
-      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z/P＝1柱目／X＝2柱目(憑依アクションは約1秒のクールタイム)。E/Tabで魔導書を開閉。開いている間は世界がスローになる</div>`);
+      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z/P＝1柱目／X＝2柱目(憑依アクションは約1秒のクールタイム)。Shift/E/Tabで魔導書を開閉。開いている間は世界がスローになる</div>`);
       lines.push(`<div>${gicon('spark', '#fde047')} <b>合体技</b>（X）：${spiritIcon(1)}フレア＋${spiritIcon(5)}シェイド＝影入りダッシュ（敵とP壁を透過）／${spiritIcon(1)}フレア＋${spiritIcon(4)}ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>`);
     }
     if (known >= 2) lines.push(`<div><b style="color:#7dd3fc">${gicon('gem', '#7dd3fc')} 隠し</b>：精霊の力で上空の秘密ルートへ！</div>`);
