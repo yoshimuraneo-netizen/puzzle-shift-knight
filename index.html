@@ -928,7 +928,7 @@
       <div>
         移動: <kbd>A</kbd><kbd>D</kbd>/<kbd>←</kbd><kbd>→</kbd> |
         ジャンプ: <kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> |
-        アクション: <kbd>Z</kbd>(1柱目・憑依なしは剣) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
+        アクション: <kbd>Z</kbd>/<kbd>P</kbd>(1柱目・憑依なしは剣) <kbd>X</kbd>/<kbd>K</kbd>(2柱目・合体技) |
         憑依: <kbd>E</kbd>/<kbd>Tab</kbd>で魔導書を出現させ、色付きの精霊点を結ぶ(ステージ1は1柱まで・ステージ2から最大2柱) |
         崖際ジャンプ＆先行入力 0.1秒対応
       </div>
@@ -1969,6 +1969,16 @@ class GrimoireManager {
     this.drawGrimoire();
     return true;
   }
+  // リスタート時: お邪魔点と氷結を黙って消す(トーストなし)
+  clearInterference() {
+    this.junkPoints = [];
+    this.frozenPoints = new Set();
+    this.thawFx = [];
+    this.traceBroken = false;
+    this.clearSelection('');
+    this.render();
+  }
+
   // ステージクリア後: 残っているお邪魔点と氷結を掃除する
   clearAllJunk() {
     const junkCount = this.junkPoints.length;
@@ -3313,7 +3323,7 @@ const TUTORIAL_STEPS = [
   '① A・D（←→）で右に進んでみよう！',
   '② Spaceでジャンプしてみよう！',
   '③ Eキーで魔導書を開いて、3点を結んで△三角形を作ろう！',
-  '④ Zでダッシュ！',
+  '④ Z（P）でダッシュ！',
   '⑤ 赤の壁は△突進で突破しよう！'
 ];
 
@@ -3491,7 +3501,7 @@ class ActionGame {
       if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = true;
       if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') this.keys.jump = true;
       // Z=1柱目のアクション、X/K=2柱目のアクション(特定ペアは合体技)。形態切替は図形描きだけ。
-      if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = true;
+      if (e.code === 'KeyZ' || e.code === 'KeyP' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = true;
       if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = true;
       if (e.code === 'Escape') this.toggleMenu(false);
       if (e.code === 'Enter' && this.tutorial.active) this.skipTutorial();
@@ -3504,7 +3514,7 @@ class ActionGame {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = false;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = false;
       if (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'Space') this.keys.jump = false;
-      if (e.code === 'KeyZ' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = false;
+      if (e.code === 'KeyZ' || e.code === 'KeyP' || e.code === 'KeyJ' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.keys.action = false;
       if (e.code === 'KeyX' || e.code === 'KeyK') this.keys.action2 = false;
     });
 
@@ -3725,7 +3735,7 @@ class ActionGame {
         }
         else if (ch === 'T') { this.targets.push({ r, c, x: wx + 16, y: wy + 16, hit: false }); this.grid[r][c] = 'T'; }
         else if (ch === 'C') { this.coils.push({ r, c, x: wx + 16, y: wy + 16, active: false }); this.grid[r][c] = 'C'; }
-        else if (ch === 'E') this.enemies.push({ type: 'slime', col: c, x: wx + 4, y: wy + 8, w: 24, h: 24, vx: 0.9, hp: 1, maxHp: 1, hitCd: 0 });
+        else if (ch === 'E') this.enemies.push({ type: 'slime', col: c, x: wx + 4, y: wy + 8, w: 24, h: 24, vx: 0.9, vy: 0, hopCd: 20 + (c * 7) % 30, grounded: true, hp: 1, maxHp: 1, hitCd: 0 });
         else if (ch === 'K') this.enemies.push({ type: 'knight', col: c, x: wx + 3, y: wy + 4, w: 26, h: 28, vx: -0.75, hp: 1, maxHp: 1, hitCd: 0 });
         else if (ch === 'F') this.enemies.push({ type: 'drone', col: c, x: wx + 4, y: wy + 4, baseY: wy + 4, w: 24, h: 22, vx: 1.1, t: Math.random() * 6, hp: 1, maxHp: 1, hitCd: 0 });
         else if (ch === 'W') this.enemies.push({ type: 'guardian', col: c, x: wx, y: wy - 4, w: 32, h: 36, vx: -0.65, hp: 3, maxHp: 3, hitCd: 0, freezeCd: 600, charging: 0 });
@@ -3819,7 +3829,7 @@ class ActionGame {
         `<div class="title-spirits">${spiritChips}</div>` +
         '<div class="title-keys">' +
         `<span><span class="key">E</span>${gicon('book', '#c084fc')} 魔導書</span>` +
-        '<span><span class="key">Z</span>1柱目</span>' +
+        '<span><span class="key">Z/P</span>1柱目</span>' +
         '<span><span class="key">X</span>2柱目・合体技</span>' +
         '<span>憑依 S1：1柱 → S2〜：2柱</span></div>' +
         '<div class="title-stats">' +
@@ -4133,7 +4143,7 @@ class ActionGame {
       lines.push(`<div>${gicon('question', '#94a3b8')} <b>？？？</b>：次の精霊は <b style="color:${next.color}">${spiritIcon(next.formId)} ${next.spirit}</b>。STAGE ${nextStage}に進むと解放されるよ！</div>`);
     }
     if (known >= 1) {
-      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z＝1柱目／X＝2柱目(憑依アクションは約1秒のクールタイム)。E/Tabで魔導書を開閉。開いている間は世界がスローになる</div>`);
+      lines.push(`<div>${gicon('book', '#fde68a')} <b>憑依</b>：プレイヤーの周りに現れる色付きの精霊点8個を結ぶ。━直線3点以上=リーフ／△3点=フレア／□交差しない4点=ボルト／×交差4点=ソラ／☆星形5点=シェイド。選んだ点が全部同じ色なら<b style="color:#fde047">同色オーバードライブ</b>。直前の図形の残像インクを避けると契約延長、交わると短縮。精霊点の色は解放された精霊の色だけ出て、ステージごとに増える。精霊名ボタンで結び方ヒント、呼換で配置を呼び直せる。ステージ1は1柱まで、ステージ2から最大2柱同時憑依。Z/P＝1柱目／X＝2柱目(憑依アクションは約1秒のクールタイム)。E/Tabで魔導書を開閉。開いている間は世界がスローになる</div>`);
       lines.push(`<div>${gicon('spark', '#fde047')} <b>合体技</b>（X）：${spiritIcon(1)}フレア＋${spiritIcon(5)}シェイド＝影入りダッシュ（敵とP壁を透過）／${spiritIcon(1)}フレア＋${spiritIcon(4)}ボルト＝雷まといダッシュ（周囲に感電＋コイル起動）</div>`);
     }
     if (known >= 2) lines.push(`<div><b style="color:#7dd3fc">${gicon('gem', '#7dd3fc')} 隠し</b>：精霊の力で上空の秘密ルートへ！</div>`);
@@ -4832,7 +4842,7 @@ class ActionGame {
         en.activated = false;
         en.stunTimer = 0; en.counterCd = 0; en.charging = 0;
         if (en.cycle) { en.cycleIdx = 0; en.barrier = en.cycle[0]; en.barrierTimer = 300; }
-        if (en.type === 'boss') en.barrierTimer = 360;
+        if (en.type === 'boss') { en.barrierTimer = 360; en.freezeCd = 900; en.rainCd = 0; }
       }
     });
     const mbAlive = this.enemies.some(en => en.type === 'midboss' && !en.dead);
@@ -4840,7 +4850,7 @@ class ActionGame {
       this.doorOpened = false;
       for (let r = 1; r <= 10 && r < this.rows; r++) this.grid[r][this.doorCol] = 'D';
     }
-    if (window.puzzles) puzzles.closeGrimoire();
+    if (window.puzzles) { puzzles.clearInterference(); puzzles.closeGrimoire(); }
     sfx.play('win');
     this.screenFlash('#4ade80', 8);
     this.spawnRing(p.x + p.w / 2, p.y + p.h / 2, '#4ade80', 24, 4);
@@ -5289,6 +5299,39 @@ class ActionGame {
       } else if (((en.type === 'boss' || en.type === 'midboss') && (en.stunTimer > 0 || en.charging > 0)) ||
                  (en.type === 'guardian' && en.charging > 0)) {
         // スタン中・溜め中の敵は動かない
+      } else if (en.type === 'slime') {
+        // スライム: 溜めて横にジャンプ→着地して少し止まる、を繰り返す
+        if (en.grounded) {
+          en.vy = 0;
+          if (en.hopCd > 0) en.hopCd--;
+          else {
+            en.grounded = false;
+            en.vy = -5.2;
+            en.hopCd = 26;
+          }
+        } else {
+          en.vy = Math.min(en.vy + 0.45, 8);
+          const nx = en.x + en.vx * 1.6;
+          if (!this.collidesRect(nx, en.y, en.w, en.h)) en.x = nx;
+          else en.vx *= -1;
+          let fall = en.vy;
+          if (fall < 0) {
+            while (fall < 0 && !this.collidesRect(en.x, en.y - 1, en.w, en.h)) { en.y -= 1; fall += 1; }
+            if (this.collidesRect(en.x, en.y - 1, en.w, en.h)) en.vy = 0;
+          } else {
+            while (fall > 0 && !this.collidesRect(en.x, en.y + 1, en.w, en.h)) { en.y += 1; fall -= 1; }
+            if (this.collidesRect(en.x, en.y + 1, en.w, en.h)) {
+              en.grounded = true;
+              en.vy = 0;
+              // 崖際・壁際では向きを変える
+              const fx = en.vx > 0 ? en.x + en.w + 6 : en.x - 6;
+              const fc = Math.floor(fx / this.TILE);
+              const fr = Math.floor((en.y + en.h + 4) / this.TILE);
+              const br = Math.floor((en.y + en.h / 2) / this.TILE);
+              if (this.isSolid(br, fc) || (!this.isSolid(fr, fc) && !this.isPlatform(fr, fc))) en.vx *= -1;
+            }
+          }
+        }
       } else {
         // 中ボスは浮かずに地面の上を進む(重力で接地)
         if (en.type === 'midboss') {
@@ -6623,9 +6666,52 @@ class ActionGame {
     this.enemies.forEach(en => {
       if (en.hitCd % 4 >= 2) return;
       if (en.type === 'slime') {
-        ctx.fillStyle = '#a3e635'; ctx.beginPath();
-        ctx.roundRect(en.x, en.y + 6, en.w, en.h - 6, [10, 10, 3, 3]); ctx.fill();
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(en.x + 5, en.y + 12, 4, 4); ctx.fillRect(en.x + 15, en.y + 12, 4, 4);
+        // 少しリアルなスライム: 半透明のゼリー質・核・泡・光沢、跳躍で伸縮する
+        const cx = en.x + en.w / 2, bottom = en.y + en.h;
+        const squash = en.grounded ? (en.hopCd < 8 ? 0.78 : 0.92) : (en.vy < 0 ? 1.18 : 1.05);
+        const bw = en.w * (2 - squash) * 0.62, bh = en.h * squash;
+        // 地面の影
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath(); ctx.ellipse(cx, bottom + 2, bw * 0.85, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        // 体(グラデーションのゼリー)
+        const grad = ctx.createRadialGradient(cx - bw * 0.35, bottom - bh * 0.75, 3, cx, bottom - bh * 0.4, bw * 1.25);
+        grad.addColorStop(0, 'rgba(217, 249, 157, 0.95)');
+        grad.addColorStop(0.45, 'rgba(163, 230, 53, 0.88)');
+        grad.addColorStop(1, 'rgba(77, 124, 15, 0.92)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(cx - bw, bottom);
+        ctx.quadraticCurveTo(cx - bw, bottom - bh * 0.85, cx - bw * 0.45, bottom - bh * 0.97);
+        ctx.quadraticCurveTo(cx, bottom - bh * 1.08, cx + bw * 0.45, bottom - bh * 0.97);
+        ctx.quadraticCurveTo(cx + bw, bottom - bh * 0.85, cx + bw, bottom);
+        ctx.quadraticCurveTo(cx, bottom + 2.5, cx - bw, bottom);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(54, 83, 20, 0.8)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.lineWidth = 1;
+        // 中の核と泡
+        ctx.fillStyle = 'rgba(101, 163, 13, 0.75)';
+        ctx.beginPath(); ctx.ellipse(cx, bottom - bh * 0.38, bw * 0.34, bh * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(236, 252, 203, 0.8)';
+        const bt = (this.fxTime || 0) * 0.06 + en.col;
+        for (let k = 0; k < 3; k++) {
+          const bx = cx + Math.sin(bt + k * 2.2) * bw * 0.45;
+          const by = bottom - bh * (0.25 + ((bt * 0.35 + k * 0.33) % 0.55));
+          ctx.beginPath(); ctx.arc(bx, by, 1.6 + k * 0.5, 0, Math.PI * 2); ctx.fill();
+        }
+        // 光沢
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath(); ctx.ellipse(cx - bw * 0.42, bottom - bh * 0.78, bw * 0.20, bh * 0.10, -0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath(); ctx.arc(cx + bw * 0.38, bottom - bh * 0.62, 1.8, 0, Math.PI * 2); ctx.fill();
+        // 目と口(進行方向を見る)
+        const look = en.vx > 0 ? 2 : -2;
+        ctx.fillStyle = '#1a2e05';
+        ctx.beginPath(); ctx.ellipse(cx - 5 + look, bottom - bh * 0.52, 2.4, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + 5 + look, bottom - bh * 0.52, 2.4, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(cx - 5.8 + look, bottom - bh * 0.52 - 1.2, 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx + 4.2 + look, bottom - bh * 0.52 - 1.2, 0.9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(26, 46, 5, 0.85)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(cx + look, bottom - bh * 0.40, 3, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke(); ctx.lineWidth = 1;
       } else if (en.type === 'knight') {
         ctx.fillStyle = '#f97316'; ctx.fillRect(en.x, en.y, en.w, en.h);
         ctx.fillStyle = '#7c2d12'; ctx.fillRect(en.x + 2, en.y + 5, en.w - 4, 6);
