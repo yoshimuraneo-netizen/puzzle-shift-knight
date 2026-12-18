@@ -79,7 +79,29 @@
     flex-direction: column;
     gap: 6px;
   }
-  .menu-toggle {
+  .options-overlay {
+      position: absolute; inset: 0; z-index: 40;
+      background: rgba(2, 4, 10, 0.72);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .options-overlay.hidden { display: none; }
+    .options-panel {
+      background: rgba(10, 14, 28, 0.96);
+      border: 2px solid #b45309; outline: 1px solid #fde68a55; outline-offset: -6px;
+      padding: 22px 30px 18px; min-width: 320px; text-align: center;
+      font-family: "DotGothic16", "Shippori Mincho", sans-serif; color: #e2e8f0;
+      box-shadow: 0 0 34px rgba(0,0,0,0.8);
+    }
+    .options-title { font-size: 22px; letter-spacing: 0.35em; color: #fde68a; margin-bottom: 16px; }
+    .options-row {
+      display: flex; align-items: center; gap: 12px; margin: 12px 0;
+      font-size: 16px;
+    }
+    .options-row label { width: 52px; text-align: left; color: #fde68a; }
+    .options-row input[type="range"] { flex: 1; accent-color: #f59e0b; cursor: pointer; }
+    .options-num { width: 42px; text-align: right; font-size: 18px; color: #fff; }
+    .options-btns { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+    .menu-toggle {
     background: rgba(30, 39, 56, 0.72);
     color: var(--text);
     border: 1px solid var(--border);
@@ -952,6 +974,7 @@
       <div class="hud-group">
         <div class="form-badge" id="hudStyleBadge"><svg class="gicon" data-icon="sword" viewBox="0 0 24 24" fill="#e2e8f0" color="#e2e8f0" aria-hidden="true"><path d="M15.8 3.2 20.8 3 21 8l-8.6 8.6-3.4-3.4z"/><path d="M8.2 12.4l3.4 3.4-1.8 1.8-3.4-3.4zM6.8 15.8l1.4 1.4-3.6 3.6-1.4-1.4z"/><circle cx="4" cy="20" r="1.6"/></svg> 剣士スタイル</div>
         <div class="form-badge" id="hudFormBadge"><svg class="gicon" data-icon="normal" viewBox="0 0 24 24" fill="#94a3b8" color="#94a3b8" aria-hidden="true"><circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.2"/></svg> ノーマル</div>
+        <button class="menu-toggle" id="btnOptions" title="オプション(BGM・SE音量)" aria-label="オプションを開く">⚙</button>
         <button class="menu-toggle" id="btnMenu" title="メニュー(ステージ表示・リトライ・SE・操作説明・図鑑)" aria-label="メニューを開く" aria-expanded="false" aria-controls="playHeader">☰</button>
       </div>
     </div>
@@ -972,6 +995,27 @@
           <div class="board-stage">
             <div class="match-toast" id="matchToast"></div>
             <div id="puzzleBoard"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- オプション(BGM・SE音量ゲージ+数字、タイトルに戻る) -->
+      <div class="options-overlay hidden" id="optionsOverlay">
+        <div class="options-panel" role="dialog" aria-label="オプション">
+          <div class="options-title">OPTION</div>
+          <div class="options-row">
+            <label for="volBgm">BGM</label>
+            <input type="range" id="volBgm" min="0" max="100" step="1" value="70">
+            <span class="options-num" id="volBgmNum">70</span>
+          </div>
+          <div class="options-row">
+            <label for="volSe">SE</label>
+            <input type="range" id="volSe" min="0" max="100" step="1" value="80">
+            <span class="options-num" id="volSeNum">80</span>
+          </div>
+          <div class="options-btns">
+            <button class="btn-secondary" id="btnOptionsTitle">タイトルに戻る</button>
+            <button class="btn-primary" id="btnOptionsClose">閉じる</button>
           </div>
         </div>
       </div>
@@ -1008,11 +1052,32 @@
    1. SOUND ENGINE
    ========================================================= */
 class SoundEngine {
-  constructor() { this.ctx = null; this.enabled = true; }
+  constructor() {
+    this.ctx = null; this.enabled = true; this.master = null;
+    this.volumes = { bgm: 70, se: 80 };
+    try {
+      const saved = JSON.parse(localStorage.getItem('pskVolumes') || 'null');
+      if (saved) {
+        if (typeof saved.bgm === 'number') this.volumes.bgm = Math.max(0, Math.min(100, saved.bgm));
+        if (typeof saved.se === 'number') this.volumes.se = Math.max(0, Math.min(100, saved.se));
+      }
+    } catch (err) { /* 保存が読めなくても既定値で動く */ }
+  }
+  setVolume(kind, value) {
+    this.volumes[kind] = Math.max(0, Math.min(100, Math.round(value)));
+    try { localStorage.setItem('pskVolumes', JSON.stringify(this.volumes)); } catch (err) { /* 保存できなくても音量は効く */ }
+    if (this.master && kind === 'se') this.master.gain.value = this.volumes.se / 100;
+    return this.volumes[kind];
+  }
   init() {
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
+      if (AC) {
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.volumes.se / 100;
+        this.master.connect(this.ctx.destination);
+      }
     }
     if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
   }
@@ -1039,7 +1104,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.exponentialRampToValueAtTime(peak, now + dur * 0.3);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+    src.connect(filter); filter.connect(gain); gain.connect(this.master || this.ctx.destination);
     src.start(now); src.stop(now + dur);
   }
   play(type, combo = 1) {
@@ -1049,7 +1114,7 @@ class SoundEngine {
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.connect(gain); gain.connect(this.ctx.destination);
+    osc.connect(gain); gain.connect(this.master || this.ctx.destination);
 
     switch (type) {
       case 'jump':
@@ -3595,6 +3660,36 @@ class ActionGame {
       if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) this.skipTutorial();
     });
 
+    // オプション: BGM/SE音量ゲージ+数字、タイトルに戻る。開いている間はゲーム停止
+    this.optionsOpen = false;
+    const optOverlay = document.getElementById('optionsOverlay');
+    const syncVolumeUI = () => {
+      const bgm = document.getElementById('volBgm'), se = document.getElementById('volSe');
+      if (bgm) { bgm.value = sfx.volumes.bgm; document.getElementById('volBgmNum').textContent = sfx.volumes.bgm; }
+      if (se) { se.value = sfx.volumes.se; document.getElementById('volSeNum').textContent = sfx.volumes.se; }
+    };
+    this.setOptionsOpen = (open) => {
+      this.optionsOpen = !!open;
+      if (optOverlay) optOverlay.classList.toggle('hidden', !this.optionsOpen);
+      if (this.optionsOpen) syncVolumeUI();
+    };
+    const optBtn = document.getElementById('btnOptions');
+    if (optBtn) optBtn.onclick = () => { sfx.init(); this.setOptionsOpen(true); optBtn.blur(); };
+    const optClose = document.getElementById('btnOptionsClose');
+    if (optClose) optClose.onclick = () => { this.setOptionsOpen(false); optClose.blur(); };
+    const optTitle = document.getElementById('btnOptionsTitle');
+    if (optTitle) optTitle.onclick = () => { this.setOptionsOpen(false); this.loadStage(0, true); };
+    const volBgm = document.getElementById('volBgm');
+    if (volBgm) volBgm.oninput = () => {
+      document.getElementById('volBgmNum').textContent = sfx.setVolume('bgm', Number(volBgm.value));
+    };
+    const volSe = document.getElementById('volSe');
+    if (volSe) volSe.oninput = () => {
+      sfx.init();
+      document.getElementById('volSeNum').textContent = sfx.setVolume('se', Number(volSe.value));
+      sfx.play('click');
+    };
+
     const menuBtn = document.getElementById('btnMenu');
     if (menuBtn) {
       menuBtn.onclick = () => {
@@ -4870,6 +4965,8 @@ class ActionGame {
   }
 
   update(dtFrames = 1) {
+    // オプションを開いている間はゲームを止める
+    if (this.optionsOpen) return;
     // ゲーム停止中(クリア画面・タイトル)は演出だけ動かす
     if (!this.running) { this.updateFx(dtFrames); return; }
     const p = this.player;
