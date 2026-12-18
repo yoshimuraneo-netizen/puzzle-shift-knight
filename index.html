@@ -231,6 +231,34 @@
     z-index: 5;
   }
   .overlay-banner.hidden { display: none; }
+  /* エンディング画面: 背景を暗く落としてスコアを大きく読ませる */
+  .overlay-banner.ending {
+    background: rgba(2, 4, 10, 0.94);
+    backdrop-filter: blur(6px);
+  }
+  .overlay-banner.ending h2 {
+    font-size: 2.1rem;
+    color: #fde047;
+    letter-spacing: 0.14em;
+    text-shadow: 0 0 18px rgba(253, 224, 71, 0.45);
+  }
+  .overlay-banner.ending p { color: #e2e8f0; font-size: 0.95rem; line-height: 1.7; }
+  .ending-score {
+    display: block;
+    margin: 8px 0 4px;
+    font-size: 2.4rem;
+    font-weight: bold;
+    color: #fde047;
+    text-shadow: 0 0 22px rgba(253, 224, 71, 0.55);
+  }
+  .ending-score small { font-size: 1rem; color: #facc15; }
+  .ending-panel {
+    display: inline-block;
+    padding: 10px 26px;
+    border: 1px solid rgba(201, 168, 106, 0.65);
+    border-radius: 6px;
+    background: rgba(8, 10, 20, 0.72);
+  }
 
   /* シーン分離: タイトルシーンとプレイ画面シーンは別々に表示する */
   .scene.hidden { display: none !important; }
@@ -4772,6 +4800,7 @@ class ActionGame {
       this.shake = 12;
       this.spawnBurst(p.x + p.w / 2, p.y + p.h / 2, '#ff4d5a', 40);
       this.spawnRing(p.x + p.w / 2, p.y + p.h / 2, '#ff4d5a', 26, 4);
+      document.getElementById('overlayBanner').classList.remove('ending');
       document.getElementById('overlayTitle').textContent = 'GAME OVER';
       document.getElementById('overlayDesc').textContent = 'HPが0になりました。どうする？';
       const cpBtn = document.getElementById('overlayBtnCheckpoint');
@@ -5853,11 +5882,11 @@ class ActionGame {
         : `ハイスコア: <b>${hs.prev ? hs.prev.score : this.totalScore()} pts</b>`;
       const stageLines = this.stageScores.map((s, i) => `STAGE ${i + 1}: ${s} pts`).join('<br>');
       finalDesc =
-        `全ステージ制覇おめでとうございます！<br><b style="color:#7dd3fc">FINAL RESULT</b><br>` +
-        stageLines + '<br>' +
-        `最終トータルスコア: <b style="color:#fde047;font-size:1.15rem">${this.totalScore()} pts</b><br>` +
-        `TIME ${r.timeStr}(${r.timeRank}) ／ HP ${r.hp}/${r.maxHp}(${r.hpRank})<br>描画ミス ${r.misses}(${r.missRank})<br>` +
-        `ランク: <b style="color:#fde047;font-size:1.4rem">${r.rank}</b>　${bestLine}<br>` +
+        `色喰いの王は倒れ、祠に色が戻った。<br>精霊たちは騎士の周りを静かに舞っている。<br>` +
+        `<span class="ending-panel">FINAL SCORE<span class="ending-score">${this.totalScore()} <small>pts</small></span>` +
+        `${stageLines}<br>` +
+        `TIME ${r.timeStr}(${r.timeRank}) ／ HP ${r.hp}/${r.maxHp}(${r.hpRank}) ／ 描画ミス ${r.misses}(${r.missRank})<br>` +
+        `ランク: <b style="color:#fde047;font-size:1.5rem">${r.rank}</b>　${bestLine}</span><br>` +
         rewardLine;
     }
     // ステージクリア報酬: HP全回復 + EXP+50(ランク計算のあとで渡す)
@@ -5868,7 +5897,8 @@ class ActionGame {
     this.gainExp(50);
     this.renderFormBar();
     this.updateHUD(true);
-      document.getElementById('overlayTitle').textContent = isLast ? '✦ ALL STAGES CLEAR!' : '✦ STAGE CLEAR!';
+      document.getElementById('overlayTitle').textContent = isLast ? '✦ ENDING ✦' : '✦ STAGE CLEAR!';
+    document.getElementById('overlayBanner').classList.toggle('ending', isLast);
     document.getElementById('overlayDesc').innerHTML = isLast
       ? finalDesc
       : `${STAGES[this.stageIndex].name} をクリアしました！<br>このステージのスコア: <b style="color:#fde047">${this.score} pts</b>（合計: ${this.totalScore()} pts）<br>${rewardLine}`;
