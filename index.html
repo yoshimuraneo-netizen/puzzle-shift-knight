@@ -3715,7 +3715,7 @@ class ActionGame {
           const b0 = 1 + Math.floor(Math.random() * 5);
           let b1 = 1 + Math.floor(Math.random() * 5);
           while (b1 === b0) b1 = 1 + Math.floor(Math.random() * 5);
-          const boss = { type: 'boss', col: c, x: wx - 6, y: wy - 12, homeX: wx - 6, homeY: wy - 12, w: 44, h: 44, vx: 0.6, hp: 10, maxHp: 10, hitCd: 0, activated: false, rainCd: 0, shootCd: 0, barrier: b0, nextBarrier: b1, barrierTimer: 360, stunTimer: 0, counterCd: 0, freezeCd: 600, charging: 0 };
+          const boss = { type: 'boss', col: c, x: wx - 6, y: wy - 12, homeX: wx - 6, homeY: wy - 12, w: 44, h: 44, vx: 0.6, hp: 10, maxHp: 10, hitCd: 0, activated: false, rainCd: 0, shootCd: 0, barrier: b0, nextBarrier: b1, barrierTimer: 360, stunTimer: 0, counterCd: 0, freezeCd: 900, charging: 0 };
           this.enemies.push(boss);
           this.boss = boss;
         }
@@ -4352,7 +4352,7 @@ class ActionGame {
         en.stunTimer = isBoss ? 120 : 60;
         if (en.charging > 0) {
           en.charging = 0;
-          en.freezeCd = 720;
+          en.freezeCd = isBoss ? 1080 : 720;
           this.addFloatingText(en.x - 10, en.y - 12, '✦ 溜めを阻止！', '#7dd3fc');
         }
         this.thawFrozenCell();
@@ -5362,7 +5362,7 @@ class ActionGame {
             if (window.puzzles) puzzles.freezeRandomCells(2);
             this.addFloatingText(boss.x - 30, boss.y - 18, '❄ 氷結攻撃！', '#7dd3fc');
             this.screenFlash('#7dd3fc', 6);
-            boss.freezeCd = 720;
+            boss.freezeCd = 1080;
           }
         } else if (boss.freezeCd > 0) {
           boss.freezeCd--;
