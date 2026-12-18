@@ -3715,7 +3715,7 @@ class ActionGame {
           const b0 = 1 + Math.floor(Math.random() * 5);
           let b1 = 1 + Math.floor(Math.random() * 5);
           while (b1 === b0) b1 = 1 + Math.floor(Math.random() * 5);
-          const boss = { type: 'boss', col: c, x: wx - 6, y: wy - 12, homeX: wx - 6, homeY: wy - 12, w: 44, h: 44, vx: 0.6, hp: 10, maxHp: 10, hitCd: 0, activated: false, rainCd: 0, shootCd: 0, barrier: b0, nextBarrier: b1, barrierTimer: 240, stunTimer: 0, counterCd: 0, freezeCd: 600, charging: 0 };
+          const boss = { type: 'boss', col: c, x: wx - 6, y: wy - 12, homeX: wx - 6, homeY: wy - 12, w: 44, h: 44, vx: 0.6, hp: 10, maxHp: 10, hitCd: 0, activated: false, rainCd: 0, shootCd: 0, barrier: b0, nextBarrier: b1, barrierTimer: 360, stunTimer: 0, counterCd: 0, freezeCd: 600, charging: 0 };
           this.enemies.push(boss);
           this.boss = boss;
         }
@@ -4803,7 +4803,7 @@ class ActionGame {
         en.activated = false;
         en.stunTimer = 0; en.counterCd = 0; en.charging = 0;
         if (en.cycle) { en.cycleIdx = 0; en.barrier = en.cycle[0]; en.barrierTimer = 300; }
-        if (en.type === 'boss') en.barrierTimer = 240;
+        if (en.type === 'boss') en.barrierTimer = 360;
       }
     });
     const mbAlive = this.enemies.some(en => en.type === 'midboss' && !en.dead);
@@ -5340,10 +5340,10 @@ class ActionGame {
           boss.shootCd = 150;
           this.fireBossVolley(boss, 1, 2.4);
         }
-        // バリアの色が4秒ごとに変わる
+        // バリアの色が6秒ごとに変わる
         if (boss.barrierTimer > 0) boss.barrierTimer--;
         else {
-          boss.barrierTimer = 240;
+          boss.barrierTimer = 360;
           boss.barrier = boss.nextBarrier;
           let nb = 1 + Math.floor(Math.random() * 5);
           while (nb === boss.barrier) nb = 1 + Math.floor(Math.random() * 5);
